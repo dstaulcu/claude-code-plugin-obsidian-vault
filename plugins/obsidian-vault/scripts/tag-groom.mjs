@@ -57,6 +57,48 @@ const under = (rel, folder) => {
   return !!f && (r === f || r.startsWith(f + '/'))
 }
 
+const BAD_SEGMENT = /[<>:"|?*\u0000-\u001f]/
+const DRIVE_RE = /^[A-Za-z]:\//
+
+/**
+ * Turns a folder setting into a vault-relative path with / separators. A folder may be given relative
+ * to the vault ("Tags/_local") or as a full path inside it ("H:/My Drive/vault/Tags", "C:\\vault\\Tags",
+ * "/home/me/vault/Tags"). A full path outside the vault, or a segment that is "..", empty after a drive
+ * letter or holds a character Windows can't use in a name (such as ":"), throws, so nothing is ever
+ * written to a stray place.
+ */
+export function vaultFolder(vault, folder, name = 'folder') {
+  const raw = String(folder ?? '').trim()
+  let f = raw.replace(/\\/g, '/')
+  if (DRIVE_RE.test(f) || f.startsWith('/')) {
+    const v = path.resolve(vault).replace(/\\/g, '/').replace(/\/+$/, '')
+    const fx = f.replace(/\/+$/, '')
+    const fold = DRIVE_RE.test(v) || DRIVE_RE.test(fx) ? (x) => x.toLowerCase() : (x) => x
+    if (fold(fx) === fold(v)) f = ''
+    else if (fold(fx).startsWith(fold(v) + '/')) f = fx.slice(v.length + 1)
+    else throw new Error(`The ${name} setting "${raw}" is outside the vault (${v}). Use a folder inside the vault, such as Tags/_local.`)
+  }
+  const parts = f.split('/').filter((p) => p && p !== '.')
+  const bad = parts.find((p) => p === '..' || BAD_SEGMENT.test(p) || /[. ]$/.test(p))
+  if (bad !== undefined) throw new Error(`The ${name} setting "${raw}" has an unusable folder name "${bad}".`)
+  return parts.join('/')
+}
+
+/** DEFAULTS plus opts, with every folder setting made vault-relative (see vaultFolder). */
+export function vaultOptions(vault, opts = {}) {
+  const o = { ...DEFAULTS, ...opts }
+  if (o._vaultFolders === vault) return o
+  return {
+    ...o,
+    tagsFolder: vaultFolder(vault, o.tagsFolder, 'tags folder'),
+    pageFolder: vaultFolder(vault, o.pageFolder, 'proposed tags folder'),
+    reviewFolder: vaultFolder(vault, o.reviewFolder, 'tag review folder'),
+    exclude: o.exclude.map((x) => vaultFolder(vault, x, 'excluded folder')),
+    renameSkip: o.renameSkip.map((x) => vaultFolder(vault, x, 'rename-skip folder')),
+    _vaultFolders: vault,
+  }
+}
+
 export function conforming(tag, facets) {
   const parts = tag.split('/')
   return parts.length === 2 && parts.every((s) => SEGMENT.test(s)) && facets.includes(parts[0])
@@ -171,7 +213,7 @@ function walk(root, rel = '', out = []) {
  * excluded folders and sync/backup copies; tag pages are found anywhere.
  */
 export function scanVault(vault, opts = {}) {
-  const o = { ...DEFAULTS, ...opts }
+  const o = vaultOptions(vault, opts)
   const usage = new Map() // tag -> { notes:Set, days:Set, forms:Set, last, samples:[] }
   const pages = new Map() // tag -> [{ path, imported, status, owner, replaced_by, private }]
   let notesScanned = 0
@@ -370,7 +412,7 @@ export function classify(scan, reg, opts = {}) {
 }
 
 export async function inventory(vault, opts = {}) {
-  const o = { ...DEFAULTS, ...opts }
+  const o = vaultOptions(vault, opts)
   const scan = scanVault(vault, o)
   const reg = await loadRegistry(vault, o.registry, scan.pages)
   const result = classify(scan, reg, o)
@@ -452,7 +494,7 @@ export function renderReview(inv) {
 }
 
 export async function writeReview(vault, opts = {}) {
-  const o = { ...DEFAULTS, ...opts }
+  const o = vaultOptions(vault, opts)
   const inv = await inventory(vault, o)
   const dir = path.join(vault, ...o.reviewFolder.split('/'))
   fs.mkdirSync(dir, { recursive: true })
@@ -565,7 +607,7 @@ function findRegistryTag(clone, tag) {
  * Applies the ticked items of a review note. Returns a report; with dryRun nothing is written.
  */
 export async function apply(vault, notePath, opts = {}) {
-  const o = { ...DEFAULTS, ...opts }
+  const o = vaultOptions(vault, opts)
   const noteFile = path.isAbsolute(notePath) ? notePath : path.join(vault, notePath)
   const note = readText(noteFile)
   const items = parseReview(note.text).filter((x) => x.ticked)
@@ -582,13 +624,16 @@ export async function apply(vault, notePath, opts = {}) {
       else if (scan.pages.has(it.tag)) report.skipped.push({ item: it.tag, why: `already has a page (${scan.pages.get(it.tag)[0].path})` })
       else if (reg.tags.has(it.tag)) report.skipped.push({ item: it.tag, why: 'defined by the registry; import it instead' })
       else {
-        const rel = `${o.pageFolder.replace(/^\/+|\/+$/g, '')}/${it.tag}.md`
+        const rel = [o.pageFolder, `${it.tag}.md`].filter(Boolean).join('/')
         const file = path.join(vault, ...rel.split('/'))
         if (fs.existsSync(file)) report.skipped.push({ item: it.tag, why: `a note already exists at ${rel}` })
         else {
           if (!o.dryRun) {
             fs.mkdirSync(path.dirname(file), { recursive: true })
-            fs.writeFileSync(file, tagPageText(it.tag, { definition: it.definition }), 'utf8')
+            const text = tagPageText(it.tag, { definition: it.definition })
+            fs.writeFileSync(file, text, 'utf8')
+            // Read it back, so a page that didn't land where Obsidian looks stops the run.
+            if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) throw new Error(`The tag page for ${it.tag} did not land at ${rel} inside the vault; stopped before writing more.`)
           }
           report.pages.push({ tag: it.tag, path: rel, definition: it.definition })
           done.add(it.line)

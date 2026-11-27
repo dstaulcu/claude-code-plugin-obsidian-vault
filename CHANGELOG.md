@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Fixed: when a folder setting (`proposed_tags_folder`, `tag_review_folder`) was a full path such as `H:/My Drive/.../vault/Tags`, `groom-tags apply` nested it inside the vault (a stray `H` folder at the vault root) instead of writing the tag pages where Obsidian looks. Folder settings may now be a path relative to the vault or a full path inside it; a full path outside the vault stops the run with a clear message, and apply reads each new page back before going on.
+
 ## 0.4.1
 
 - Tag review notes now explain the workflow at the top: `next_step` and `changes_registry` properties, and a short "How this review works" guide (tick what you want, run apply, what each section changes, and that the tag registry server is never changed from the note). Notes written before this update don't have it; the next review does.

@@ -66,6 +66,7 @@ Related: [[30-Resources/Tools/Code Projects Index|Code Projects Index]].
 - When a session changes a repo in a way a user would notice (new feature, release, rename, new direction), update "What it does" or add a dated line, and tick or add items under "Next ideas".
 - **Code Projects Index** (`30-Resources/Tools/Code Projects Index.md`) lists every repo under a theme heading as `- [[30-Resources/Tools/<repo>/readme|<Name>]]: one-line purpose`. Add new repos there, and bump its `updated` frontmatter.
 - Don't copy the repo's own README wholesale; the note is the user's summary.
+- Creating a page for a repo from its README, and refreshing it when the README changes, is covered in [repo pages](repo-notes.md).
 
 ## Device notes
 

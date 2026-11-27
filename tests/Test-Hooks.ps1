@@ -49,6 +49,7 @@ try {
     Check 'session-start names today''s note' ($ctx -like ('*' + (Get-Date -Format 'yyyy-MM-dd') + '.md*'))
     Check 'session-start gives the ISO week link' ($ctx -match '\[\[\d{4}-W\d{2}\]\]')
     Check 'session-start names the tag review folder' ($ctx -like '*Tag reviews go in: 00-Inbox/Tag Reviews*')
+    Check 'session-start puts proposed tags in Tags/_local by default' ($ctx -like '*Proposed tags go in: Tags/_local/*')
 
     # Stop: small work, no nudge
     $t1 = New-Transcript 's1'
@@ -91,13 +92,93 @@ try {
     Check 'nudge off stays quiet' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's4'; transcript_path = $t4; stop_hook_active = $false }) -eq '')
     $env:CLAUDE_PLUGIN_OPTION_END_OF_SESSION_NUDGE = 'true'
 
+    # Repo Tools pages
+    $hasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
+    if (-not $hasGit) {
+        Write-Host 'SKIP  repo page checks (git not on PATH)'
+    } else {
+        $repoDir = Join-Path $root 'code\demo-repo'
+        $subDir = Join-Path $repoDir 'src'
+        New-Item -ItemType Directory -Path $subDir -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $repoDir 'README.md') -Value "# Demo Repo`n`nA demo." -Encoding ASCII
+        $ErrorActionPreference = 'Continue'
+        & git -C $repoDir init -q 2>$null | Out-Null
+        & git -C $repoDir add -A 2>$null | Out-Null
+        & git -C $repoDir -c user.name=Test -c user.email=test@example.invalid commit -q -m init 2>$null | Out-Null
+        & git -C $repoDir remote add origin 'git@github.com:example/demo-repo.git' 2>$null | Out-Null
+        $ErrorActionPreference = 'Stop'
+
+        $tools = Join-Path $vault '30-Resources\Tools'
+        New-Item -ItemType Directory -Path $tools -Force | Out-Null
+        $today = Get-Date -Format 'yyyy-MM-dd'
+        function Get-StartContext([string]$Cwd) {
+            $o = Invoke-Hook 'session-start.ps1' @{ session_id = 'r0'; hook_event_name = 'SessionStart'; source = 'startup'; cwd = $Cwd }
+            return ($o | ConvertFrom-Json).hookSpecificOutput.additionalContext
+        }
+
+        $ctx = Get-StartContext $subDir
+        Check 'repo page missing is reported' ($ctx -like '*example/demo-repo*no Tools page*' -and $ctx -like '*demo-repo\readme.md*')
+
+        # Stop: once per session, even without other work
+        $t6 = New-Transcript 's6'
+        $stop6 = @{ session_id = 's6'; transcript_path = $t6; hook_event_name = 'Stop'; stop_hook_active = $false; cwd = $repoDir }
+        $out = Invoke-Hook 'stop-nudge.ps1' $stop6
+        Check 'missing repo page nudges at stop' ($out -ne '' -and ($out | ConvertFrom-Json).reason -like '*no Tools page*')
+        Check 'repo page nudge only once per session' ((Invoke-Hook 'stop-nudge.ps1' $stop6) -eq '')
+
+        # Stop: a write to the Tools folder settles it
+        $t7 = New-Transcript 's7'
+        Add-ToolUse $t7 'Write' @{ file_path = (Join-Path $tools 'demo-repo\readme.md'); content = 'x' }
+        Check 'tools page write stays quiet' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's7'; transcript_path = $t7; stop_hook_active = $false; cwd = $repoDir }) -eq '')
+
+        # Page matched by its repo: frontmatter, in a differently named folder, up to date
+        $pageDir = Join-Path $tools 'Demo Repo Notes'
+        New-Item -ItemType Directory -Path $pageDir -Force | Out-Null
+        $page = Join-Path $pageDir 'readme.md'
+        Set-Content -LiteralPath $page -Value "---`ntool: Demo Repo`nrepo: https://github.com/Example/demo-repo`nupdated: $today`n---`n# Demo Repo" -Encoding UTF8
+        $ctx = Get-StartContext $repoDir
+        Check 'repo page found by repo frontmatter' ($ctx -like '*Its Tools page is*Demo Repo Notes*')
+
+        # README newer than the page
+        Set-Content -LiteralPath $page -Value "---`ntool: Demo Repo`nrepo: https://github.com/example/demo-repo`nupdated: 2000-01-01`n---`n# Demo Repo" -Encoding UTF8
+        $ctx = Get-StartContext $repoDir
+        Check 'stale repo page is reported' ($ctx -like '*last updated 2000-01-01*README changed*')
+        $t8 = New-Transcript 's8'
+        $out = Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's8'; transcript_path = $t8; stop_hook_active = $false; cwd = $repoDir }
+        Check 'stale repo page nudges at stop' ($out -ne '' -and ($out | ConvertFrom-Json).reason -like '*refresh*')
+
+        # readme_sync: off keeps the page but stops refreshes
+        Set-Content -LiteralPath $page -Value "---`ntool: Demo Repo`nrepo: https://github.com/example/demo-repo`nupdated: 2000-01-01`nreadme_sync: off`n---`n# Demo Repo" -Encoding UTF8
+        $ctx = Get-StartContext $repoDir
+        Check 'readme_sync off is not stale' ($ctx -like '*Its Tools page is*' -and $ctx -notlike '*README changed*')
+        Remove-Item -LiteralPath $pageDir -Recurse -Force
+
+        # Listed under "Not documented" in the index: nothing said
+        Set-Content -LiteralPath (Join-Path $tools 'Code Projects Index.md') -Value "# Code Projects Index`n`n## Not documented`n``scratch``, ``demo-repo``" -Encoding UTF8
+        $ctx = Get-StartContext $repoDir
+        Check 'not-documented repo is skipped' ($ctx -notlike '*Git repo for this session*')
+        Remove-Item -LiteralPath (Join-Path $tools 'Code Projects Index.md') -Force
+
+        # Feature switched off
+        $env:CLAUDE_PLUGIN_OPTION_REPO_TOOL_PAGES = 'false'
+        $ctx = Get-StartContext $repoDir
+        Check 'repo_tool_pages off is silent' ($ctx -notlike '*Git repo for this session*')
+        $t9 = New-Transcript 's9'
+        Check 'repo_tool_pages off: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's9'; transcript_path = $t9; stop_hook_active = $false; cwd = $repoDir }) -eq '')
+        Remove-Item Env:\CLAUDE_PLUGIN_OPTION_REPO_TOOL_PAGES
+
+        # Not a repo: nothing said
+        $ctx = Get-StartContext $daily
+        Check 'outside a repo: no repo line' ($ctx -notlike '*Git repo for this session*')
+    }
+
     # No vault configured: both hooks silent
     $env:CLAUDE_PLUGIN_OPTION_VAULT_PATH = ''
     Check 'no vault: session-start silent' ((Invoke-Hook 'session-start.ps1' @{ session_id = 's5' }) -eq '')
     Check 'no vault: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's5'; transcript_path = $t1; stop_hook_active = $false }) -eq '')
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item Env:\CLAUDE_PLUGIN_OPTION_VAULT_PATH, Env:\CLAUDE_PLUGIN_OPTION_DAILY_NOTES_FOLDER, Env:\CLAUDE_PLUGIN_OPTION_END_OF_SESSION_NUDGE, Env:\CLAUDE_PLUGIN_DATA -ErrorAction SilentlyContinue
+    Remove-Item Env:\CLAUDE_PLUGIN_OPTION_VAULT_PATH, Env:\CLAUDE_PLUGIN_OPTION_DAILY_NOTES_FOLDER, Env:\CLAUDE_PLUGIN_OPTION_END_OF_SESSION_NUDGE, Env:\CLAUDE_PLUGIN_OPTION_REPO_TOOL_PAGES, Env:\CLAUDE_PLUGIN_DATA -ErrorAction SilentlyContinue
 }
 
 if ($failures -gt 0) { Write-Host "$failures check(s) failed" -ForegroundColor Red; exit 1 }

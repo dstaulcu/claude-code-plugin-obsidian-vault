@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
-  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, and grooms your tags against your tag registry.",
-  "version": "0.2.0",
+  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, and grooms your tags against your tag registry.",
+  "version": "0.3.0",
   "author": {
     "name": "dstaulcu"
   },
@@ -11,7 +11,8 @@
     "daily-notes",
     "para",
     "tasks",
-    "tags"
+    "tags",
+    "git"
   ],
   "userConfig": {
     "vault_path": {
@@ -33,7 +34,14 @@
       "title": "Folder for proposed tags",
       "description": "Folder inside the vault where a session writes a proposed tag page, as <folder>/<facet>/<name>.md with status: proposed.",
       "required": false,
-      "default": "Tags/example-org/example-component"
+      "default": "Tags/_local"
+    },
+    "tools_folder": {
+      "type": "string",
+      "title": "Tools folder",
+      "description": "Folder inside the vault that holds a page per git repo, as <folder>/<repo-name>/readme.md, plus Code Projects Index.md.",
+      "required": false,
+      "default": "30-Resources/Tools"
     },
     "tag_review_folder": {
       "type": "string",
@@ -60,6 +68,13 @@
       "type": "boolean",
       "title": "Nudge to log work",
       "description": "When on, Claude is asked once to log a session's work in today's daily note after it edits files or commits, and again after a long gap.",
+      "required": false,
+      "default": true
+    },
+    "repo_tool_pages": {
+      "type": "boolean",
+      "title": "Keep repo pages",
+      "description": "When on, each session is told whether its git repo has a Tools page in the vault, and is asked once to create it from the README, or refresh it when the README changed since the page was updated.",
       "required": false,
       "default": true
     }

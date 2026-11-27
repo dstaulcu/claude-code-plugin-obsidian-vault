@@ -8,6 +8,9 @@
 #     (edit or write outside the vault = 1, git commit = 3)
 #   - a write to any daily note resets the count
 #   - at most one nudge per $GapMinutes per session
+# Separately, once per session: if the session's git repo has no Tools page in the
+# vault, or its README changed after the page was updated, and nothing has been
+# written to the Tools folder, ask Claude to create or refresh the page.
 # Any error exits 0 so a bug here can never trap a session.
 # Windows PowerShell 5.1 compatible, ASCII-only.
 
@@ -30,18 +33,20 @@ try {
 
     $vaultKey = ConvertTo-ComparablePath $vault
     $dailyKey = ConvertTo-ComparablePath (Get-DailyNotesFolder -Vault $vault)
+    $toolsKey = ConvertTo-ComparablePath (Get-ToolsFolder -Vault $vault)
 
     # Per-session state: how far into the transcript we have read, unlogged work, last nudge.
     $stateFolder = Get-StateFolder
     $safeId = ($sessionId -replace '[^A-Za-z0-9_-]', '_')
     $stateFile = Join-Path $stateFolder "$safeId.json"
-    $state = @{ lastLine = 0; work = 0; lastNudge = '' }
+    $state = @{ lastLine = 0; work = 0; lastNudge = ''; repoDone = $false }
     if (Test-Path -LiteralPath $stateFile) {
         try {
             $saved = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
             $state.lastLine = [int]$saved.lastLine
             $state.work = [int]$saved.work
             $state.lastNudge = [string]$saved.lastNudge
+            $state.repoDone = ($saved.repoDone -eq $true)
         } catch { }
     }
 
@@ -63,6 +68,7 @@ try {
 
     # Read new transcript lines without blocking Claude Code's own writes.
     $lineNo = 0
+    $toolsTouched = $false
     $stream = [System.IO.File]::Open($transcript, 'Open', 'Read', 'ReadWrite')
     $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
     try {
@@ -88,6 +94,10 @@ try {
             }
 
             foreach ($c in $calls) {
+                if (@('Edit', 'Write', 'MultiEdit') -contains $c[0]) {
+                    $p = ConvertTo-ComparablePath $c[1]
+                    if ($p -and $toolsKey -and $p.StartsWith($toolsKey + '\')) { $toolsTouched = $true }
+                }
                 $points = & $scoreTool $c[0] $c[1] $c[2]
                 if ($points -lt 0) { $state.work = 0 } else { $state.work += $points }
             }
@@ -110,15 +120,39 @@ try {
     }
     if ($nudge) { $state.lastNudge = (Get-Date).ToString('s', [Globalization.CultureInfo]::InvariantCulture) }
 
+    # Repo Tools page: checked until settled, then never again in this session.
+    $repoReason = ''
+    if (-not $state.repoDone) {
+        $state.repoDone = $true
+        if (-not $toolsTouched) {
+            $repoPage = $null
+            if ($hook.cwd) {
+                try { $repoPage = Get-RepoPageStatus -Vault $vault -Path ([string]$hook.cwd) } catch { $repoPage = $null }
+            }
+            if ($repoPage -and $repoPage.State -eq 'missing') {
+                $repoReason = "this session worked in the git repo $($repoPage.Repo.Slug), which has no Tools page in the vault yet ($($repoPage.Page)). Load the obsidian-vault:vault-upkeep skill and create it from the repo's README as its repo pages reference says, and add the repo to the Code Projects Index."
+            } elseif ($repoPage -and $repoPage.State -eq 'stale') {
+                $repoReason = "the README of $($repoPage.Repo.Slug) changed on $($repoPage.Repo.ReadmeDate), after its Tools page ($($repoPage.Page)) was last updated ($($repoPage.Updated)). Load the obsidian-vault:vault-upkeep skill and refresh the page's summary from the README as its repo pages reference says, keeping the user's own sections."
+            }
+            if ($repoReason) {
+                $repoReason += ' If the user said not to keep a page for this repo, skip it and do not mention this note.'
+            }
+        }
+    }
+
     ($state | ConvertTo-Json -Compress) | Set-Content -LiteralPath $stateFile -Encoding ASCII
-    Write-DebugLog "stop session=$safeId work=$($state.work) nudge=$nudge"
+    Write-DebugLog "stop session=$safeId work=$($state.work) nudge=$nudge repoNudge=$([bool]$repoReason)"
 
     # Tidy state files from sessions older than a week.
     Get-ChildItem -LiteralPath $stateFolder -Filter '*.json' -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-7) } |
         Remove-Item -Force -ErrorAction SilentlyContinue
 
-    if (-not $nudge) { exit 0 }
+    if (-not $nudge -and -not $repoReason) { exit 0 }
+    if (-not $nudge) {
+        Write-HookJson @{ decision = 'block'; reason = ('Before you stop: ' + $repoReason) }
+        exit 0
+    }
 
     $note = Join-Path (Get-DailyNotesFolder -Vault $vault) ((Get-Date).ToString('yyyy-MM-dd') + '.md')
     $reason = @(
@@ -126,6 +160,7 @@ try {
         'If the work or a decision is worth a line in the user''s Obsidian vault, load the obsidian-vault:vault-upkeep skill and log it there now: past-tense bullets under Completed with facet tags, new to-dos where the skill puts them, and the repo''s tool note if the repo changed in a way worth noting.',
         'If nothing here is worth logging (trivial, exploratory, or the user said not to), do not write anything and do not mention this note; just finish.'
     ) -join ' '
+    if ($repoReason) { $reason += ' Also: ' + $repoReason }
 
     Write-HookJson @{ decision = 'block'; reason = $reason }
     exit 0

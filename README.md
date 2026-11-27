@@ -1,6 +1,6 @@
 # claude-code-plugin-obsidian-vault
 
-A Claude Code plugin that teaches every session how your Obsidian vault is organized and how you like it kept, so the work a session does ends up in your daily note, your to-dos land in the right notes, and repo notes stay current, without you retyping anything.
+A Claude Code plugin that teaches every session how your Obsidian vault is organized and how you like it kept, so the work a session does ends up in your daily note, your to-dos land in the right notes, and every git repo you work in has a current page in your Tools folder, without you retyping anything.
 
 It is built for a PARA-style vault with daily notes, project hub notes, a tool note per code repo, a shared tag registry (facet tags such as `area/`, `project/`, `tool/`) and the Task Board plugin. Install it once at user scope and it works in every project.
 
@@ -11,7 +11,7 @@ It is built for a PARA-style vault with daily notes, project hub notes, a tool n
 plugins/obsidian-vault/
   .claude-plugin/plugin.json             manifest and settings (vault path, folders, nudge on/off)
   skills/vault-upkeep/SKILL.md           the vault's rules: what to write, where, and when
-  skills/vault-upkeep/references/        layout, daily notes, note formats, tags, tasks
+  skills/vault-upkeep/references/        layout, daily notes, note formats, repo pages, tags, tasks
   skills/log-session/SKILL.md            /obsidian-vault:log-session, log this session on demand
   skills/groom-tags/SKILL.md             /obsidian-vault:groom-tags, reconcile your tags with tag pages and the registry
   scripts/tag-groom.mjs                  the grooming script (Node.js 18+, no dependencies)
@@ -25,8 +25,9 @@ scripts/validate.ps1, validate.sh        claude plugin validate --strict
 - **`vault-upkeep` skill.** Claude loads it whenever it is about to read or write the vault, log work, or add a to-do. It describes the folders, the exact daily note format (`### ✅ Completed` / `### 📋 To Do`, ISO week link), project hub and tool note formats, tag facets and how to propose a new tag, and Task Board statuses, dates and `#waiting`.
 - **`/obsidian-vault:log-session`.** Run it to log the current session right away. With no arguments it skips a session that did nothing worth logging. Any argument logs the session regardless and is used as its gist, for example `/obsidian-vault:log-session tried the new vault plugin` or `/obsidian-vault:log-session log this anyway`.
 - **`/obsidian-vault:groom-tags`.** Tag reconciliation with a review step. See [Tag grooming](#tag-grooming).
-- **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. It prints nothing when no vault is set.
-- **Stop hook (the nudge).** When a session has edited files outside the vault or made commits, and nothing has been written to a daily note since, Claude is asked once to log the work before it stops. It stays quiet for small changes (under 3 points: an edit is 1, a commit is 3), never fires twice in a row, waits 90 minutes before asking again in the same session, and can be switched off. If the work isn't worth logging, Claude just finishes.
+- **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. When the session runs in a git repo, it also names the repo's Tools page and says whether it is missing or out of date (see below). It prints nothing when no vault is set.
+- **Stop hook (the nudge).** When a session has edited files outside the vault or made commits, and nothing has been written to a daily note since, Claude is asked once to log the work before it stops. It stays quiet for small changes (under 3 points: an edit is 1, a commit is 3), never fires twice in a row, waits 90 minutes before asking again in the same session, and can be switched off. If the work isn't worth logging, Claude just finishes. The same hook asks once per session about the repo's Tools page (see below).
+- **Repo pages.** Every git repo your sessions work in gets a README-style page in the vault's Tools folder (`30-Resources/Tools/<repo>/readme.md`): what it is, what it does, how to install and use it, where it lives, plus your own ideas and history. The hooks find the page by its `repo:` frontmatter (or the folder name), and the session creates it from the repo's README if it is missing, or refreshes its summary if the README changed after the page's `updated:` date, adding a dated `## Log` line when something meaningful changed. Your own sections are never rewritten. It happens once per session, and you can opt out per repo or entirely (see [Repo pages](#repo-pages)).
 
 The plugin only describes the vault's structure. Nothing personal is stored in this repo; your vault path lives in your own Claude Code settings.
 
@@ -54,13 +55,15 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 |---|---|---|
 | `vault_path` | empty | Full path to the vault folder (the one holding `.obsidian`). Empty turns both hooks off; the skills still work if you tell Claude where the vault is. |
 | `daily_notes_folder` | `Daily Notes` | Folder in the vault for `YYYY-MM-DD.md` notes. |
-| `proposed_tags_folder` | `Tags/example-org/example-component` | Where a session writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`). |
+| `proposed_tags_folder` | `Tags/_local` | Where a session or tag grooming writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`, `owner: local`). Kept apart from the folders Tag Registry Client imports into. |
+| `tools_folder` | `30-Resources/Tools` | Folder in the vault with one page per repo and `Code Projects Index.md`. |
 | `tag_review_folder` | `00-Inbox/Tag Reviews` | Where `/obsidian-vault:groom-tags` writes its dated review notes. |
 | `tag_registry` | empty | Registry repo URL (`https://github.com/<owner>/<repo>`), a `registry.json` URL, or a local folder holding `registry.json`. Empty uses the Tag Registry Client plugin's https sources, then the registry pages already imported into the vault. |
 | `tag_registry_clone` | empty | A local git clone of the registry. Tag grooming writes team proposals into it; empty turns proposals off. |
 | `end_of_session_nudge` | on | The Stop hook's nudge to log unlogged work. |
+| `repo_tool_pages` | on | Report the session's git repo and its Tools page, and ask once per session to create or refresh it. |
 
-To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.2.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional), then start a new session so the SessionStart context picks them up.
+To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
 
 To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault-tools`.
 
@@ -80,6 +83,30 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\validate.ps1   # cla
 ```
 
 Set `OBSIDIAN_VAULT_PLUGIN_DEBUG=1` to have the Stop hook write a one-line decision log to its data folder (`~\.claude\plugins\data\...\debug.log`).
+
+## Repo pages
+
+When a session starts in a git repo, the SessionStart hook looks for that repo's page in the Tools folder:
+
+1. A note in the Tools folder (top level or one folder down) whose `repo:` frontmatter names the same remote as `origin` (https, ssh and `owner/name` forms all match, case-insensitively).
+2. Otherwise `<Tools>/<repo-name>/readme.md`, as long as it doesn't name a different repo.
+
+It then tells the session one of:
+
+| State | Meaning | What the session does |
+|---|---|---|
+| missing | No page yet | Creates it from the README (purpose, what it does, install and use, remote and default branch, tags) and adds it to the Code Projects Index |
+| out of date | The README's last commit is newer than the page's `updated:` date | Refreshes the summary sections, bumps `updated`, adds a `## Log` line if something meaningful changed |
+| current | Page is up to date | Nothing, beyond the usual notes when the repo changes |
+
+The Stop hook asks once per session if the page is still missing or out of date and nothing in the Tools folder was written. Nothing is checked or said when:
+
+- `repo_tool_pages` is off,
+- the repo is listed under `## Not documented` in the Code Projects Index (write it as `` `repo-name` ``),
+- the page has `readme_sync: off` in its frontmatter (the page is kept, never refreshed),
+- the repo is the vault itself, or the session isn't in a git repo.
+
+The hooks need `git` on PATH; without it they skip the repo check.
 
 ## Tag grooming
 
@@ -109,6 +136,6 @@ The skill's rules, in short:
 - Read before writing, edit in place, never rewrite or reorder your own lines.
 - One past-tense bullet per outcome or decision, each ending in facet tags; no command output or narration.
 - Loose to-dos go in today's daily note; project to-dos go in the project's hub note; finished ones get ticked where they live.
-- A repo change worth noticing updates `30-Resources/Tools/<repo>/readme.md`; a new repo also gets a line in the Code Projects Index.
+- Every git repo a session works in has a page at `30-Resources/Tools/<repo>/readme.md`, created from its README and refreshed when the README changes; a repo change worth noticing also updates it, and a new repo gets a line in the Code Projects Index.
 - Never invent a tag silently: reuse one, or write a proposed tag page and say so.
 - No secrets, no deleting or moving notes, no `.obsidian/` changes unless asked.

@@ -14,17 +14,21 @@ plugins/obsidian-vault/
   skills/vault-upkeep/references/        layout, daily notes, note formats, repo pages, tags, tasks
   skills/log-session/SKILL.md            /obsidian-vault:log-session, log this session on demand
   skills/groom-tags/SKILL.md             /obsidian-vault:groom-tags, reconcile your tags with tag pages and the registry
-  scripts/tag-groom.mjs                  the grooming script (Node.js 18+, no dependencies)
+  skills/groom-backlog/SKILL.md          /obsidian-vault:groom-backlog, clean up the to-dos on your Task Board
+  scripts/tag-groom.mjs                  the tag grooming script (Node.js 18+, no dependencies)
+  scripts/backlog-groom.mjs              the backlog grooming script (Node.js 18+, uses tag-groom.mjs)
   hooks/hooks.json                       SessionStart and Stop hooks
   hooks/scripts/*.ps1                    the hook scripts (Windows PowerShell 5.1)
 tests/Test-Hooks.ps1                     self-test for the hooks
-tests/tag-groom.test.mjs                 tests for the grooming script (node --test)
+tests/tag-groom.test.mjs                 tests for the tag grooming script (node --test)
+tests/backlog-groom.test.mjs             tests for the backlog grooming script (node --test)
 scripts/validate.ps1, validate.sh        claude plugin validate --strict
 ```
 
 - **`vault-upkeep` skill.** Claude loads it whenever it is about to read or write the vault, log work, or add a to-do. It describes the folders, the exact daily note format (`### ✅ Completed` / `### 📋 To Do`, ISO week link), project hub and tool note formats, tag facets and how to propose a new tag, and Task Board statuses, dates and `#waiting`.
 - **`/obsidian-vault:log-session`.** Run it to log the current session right away. With no arguments it skips a session that did nothing worth logging. Any argument logs the session regardless and is used as its gist, for example `/obsidian-vault:log-session tried the new vault plugin` or `/obsidian-vault:log-session log this anyway`.
 - **`/obsidian-vault:groom-tags`.** Tag reconciliation with a review step. See [Tag grooming](#tag-grooming).
+- **`/obsidian-vault:groom-backlog`.** To-do clean-up with a review step. See [Backlog grooming](#backlog-grooming).
 - **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. When the session runs in a git repo, it also names the repo's Tools page and says whether it is missing or out of date (see below). It prints nothing when no vault is set.
 - **Stop hook (the nudge).** When a session has edited files outside the vault or made commits, and nothing has been written to a daily note since, Claude is asked once to log the work before it stops. It stays quiet for small changes (under 3 points: an edit is 1, a commit is 3), never fires twice in a row, waits 90 minutes before asking again in the same session, and can be switched off. If the work isn't worth logging, Claude just finishes. The same hook asks once per session about the repo's Tools page (see below).
 - **Repo pages.** Every git repo your sessions work in gets a README-style page in the vault's Tools folder (`30-Resources/Tools/<repo>/readme.md`): what it is, what it does, how to install and use it, where it lives, plus your own ideas and history. The hooks find the page by its `repo:` frontmatter (or the folder name), and the session creates it from the repo's README if it is missing, or refreshes its summary if the README changed after the page's `updated:` date, adding a dated `## Log` line when something meaningful changed. Your own sections are never rewritten. It happens once per session, and you can opt out per repo or entirely (see [Repo pages](#repo-pages)).
@@ -58,19 +62,20 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 | `proposed_tags_folder` | `Tags/_local` | Where a session or tag grooming writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`, `owner: local`). Kept apart from the folders Tag Registry Client imports into. |
 | `tools_folder` | `30-Resources/Tools` | Folder in the vault with one page per repo and `Code Projects Index.md`. |
 | `tag_review_folder` | `00-Inbox/Tag Reviews` | Where `/obsidian-vault:groom-tags` writes its dated review notes. |
+| `backlog_review_folder` | `00-Inbox` | Where `/obsidian-vault:groom-backlog` writes its dated review notes. |
 | `tag_registry` | empty | Registry repo URL (`https://github.com/<owner>/<repo>`), a `registry.json` URL, or a local folder holding `registry.json`. Empty uses the Tag Registry Client plugin's https sources, then the registry pages already imported into the vault. |
 | `tag_registry_clone` | empty | A local git clone of the registry. Tag grooming writes team proposals into it; empty turns proposals off. |
 | `end_of_session_nudge` | on | The Stop hook's nudge to log unlogged work. |
 | `repo_tool_pages` | on | Report the session's git repo and its Tools page, and ask once per session to create or refresh it. |
 
-To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
+To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
 
 To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault-tools`.
 
 ## Requirements
 
 - Claude Code with plugin `userConfig` support (2.1.x).
-- Node.js 18 or later on `PATH` for `/obsidian-vault:groom-tags` (nothing else needs it).
+- Node.js 18 or later on `PATH` for `/obsidian-vault:groom-tags` and `/obsidian-vault:groom-backlog` (nothing else needs it).
 - Windows with Windows PowerShell 5.1 (`powershell.exe`) for the hooks. The hooks run it directly, so Git Bash is not needed. On macOS or Linux the skills work, but the hooks need porting.
 - The vault as plain files on disk (a Google Drive, OneDrive or Obsidian Sync folder is fine).
 
@@ -78,7 +83,7 @@ To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Hooks.ps1   # hook self-test in a throwaway vault under %TEMP%
-node --test tests\tag-groom.test.mjs                                      # grooming script tests in a throwaway vault
+node --test tests\tag-groom.test.mjs tests\backlog-groom.test.mjs          # grooming script tests in a throwaway vault
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\validate.ps1   # claude plugin validate --strict
 ```
 
@@ -131,6 +136,28 @@ Defaults, all changeable on the command line: share at 5 notes on 3 days (`--sha
 Every checkbox in the vault is a Task Board card, so add the review folder to Task Board's folder scan filter if you don't want the review lines on your board.
 
 The script can also be run on its own, for example `node plugins/obsidian-vault/scripts/tag-groom.mjs inventory --vault "<vault>"` prints the full JSON inventory.
+
+## Backlog grooming
+
+Every checkbox in the vault is a Task Board card, so the board fills up with more than your real backlog: to-dos ticked in one note but still open in another, the same to-do in a daily note and its project's hub note, passed due dates, quick captures with no link or tag, how-to steps written as checkboxes, and sync copies that show every to-do twice. Grooming sorts that out, with you reviewing every change.
+
+1. **`/obsidian-vault:groom-backlog`** reads the open checkboxes in the vault (not `Tags/`, `Templates`, `Scheduled Agents`, review notes, or code blocks), and writes `Backlog Groom YYYY-MM-DD.md` in the review folder (`00-Inbox` by default). Claude then fills in the links and tags for each bare to-do from the note it sits in and the notes its words name. Nothing else is written.
+2. **You review.** Tick the lines you want, and change any `Add:` text.
+3. **`/obsidian-vault:groom-backlog apply`** does only the ticked lines, shows you a dry run first, and stamps each line `(applied <date>)` so it is never done twice. A to-do that changed since the review is skipped.
+
+| Section of the review note | What a ticked line does |
+|---|---|
+| Looks done | The same to-do is ticked in another note. Ticks this one too (`[x]`, with today's ✅ date). |
+| Repeated | The same to-do is open in more than one note. Cancels this copy (`[-]`); the one kept is a project or other note before a daily note, else the newest daily note. |
+| Overdue | The 📅 date has passed. Cancels the to-do (`[-]`). To keep it, leave it unticked and change its date. |
+| Bare to-dos | No `[[link]]` and no facet tag. Adds the `[[links]]` and `#tags` after `Add:` to the to-do, before any dates. Anything else in `Add:` skips the line. |
+| Checklists that aren't to-dos | 3 or more open boxes in a row in a note under `30-Resources`, not under a heading such as Maintenance, Next ideas, To Do, Tasks or Backlog. Turns them into plain bullets. |
+| Old copies | ` (1)` or ` (previous)` copies that still hold open boxes, when the original exists. Moves the copy to `.trash` in the vault, Obsidian's own trash folder, where you can restore it. |
+| For your information | How many boxes sit in review notes, and copies whose original is missing (never moved). |
+
+Nothing is ever deleted: to-dos are ticked or cancelled and stay in their notes. The review note's own checkboxes show on Task Board too, so a scan filter that skips file paths containing `Backlog Groom` (and `Tag Reviews`) keeps them off your board. Running it weekly keeps the note short.
+
+The script can also be run on its own, for example `node plugins/obsidian-vault/scripts/backlog-groom.mjs inventory --vault "<vault>"` prints every suggestion as JSON.
 
 ## How sessions write to the vault
 

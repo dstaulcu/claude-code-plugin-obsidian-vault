@@ -53,3 +53,7 @@ The time-based board sorts by due date (Overdue, Today, Tomorrow, Future), so ad
 - Project to-dos: the project's hub note. If the user mentions a project task in passing, add it to the hub note, not the daily note.
 - Device or tool upkeep: that device's `## Maintenance` section or that tool note's `## Next ideas`.
 - If the same task already exists anywhere in the vault, update that line instead of adding a second one. Search for a few distinctive words of the task before adding it.
+
+## Grooming
+
+Backlogs drift: to-dos get done and ticked in one note but stay open in another, the same to-do lands in a daily note and a hub note, due dates pass, and quick captures go in with no link or tag. `/obsidian-vault:groom-backlog` (the `groom-backlog` skill) finds these, writes a dated review note with a checkbox per suggestion, and applies only the ticked ones with `/obsidian-vault:groom-backlog apply`. Suggest it when the user asks to clean up, triage or groom their to-dos or Task Board; don't run it unasked.

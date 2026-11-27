@@ -35,8 +35,8 @@ export const DEFAULTS = {
 
 const SEGMENT = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const FACET_FIXES = { areas: 'area', projects: 'project', tools: 'tool', techniques: 'technique', objectives: 'objective', tactic: 'technique', tactics: 'technique' }
-const COPY_RE = / \((previous( \d+)?|\d+)\)\.md$/i
-const DAILY_RE = /(?:^|\/)(\d{4}-\d{2}-\d{2})\.md$/
+export const COPY_RE = / \((previous( \d+)?|\d+)\)\.md$/i
+export const DAILY_RE = /(?:^|\/)(\d{4}-\d{2}-\d{2})\.md$/
 const MARK_RE = /<!--\s*groom:(page|rename|promote)\s+(\S+)(?:\s+(\S+))?\s*-->/
 const PLACEHOLDER = '_(fill in)_'
 // A tag in note text: # at the start of a line or after whitespace, then letters, digits, _ - /
@@ -105,7 +105,7 @@ export function conforming(tag, facets) {
 }
 
 /** Reads a text file, remembering BOM and line endings so a write puts them back. */
-function readText(file) {
+export function readText(file) {
   let raw = fs.readFileSync(file, 'utf8')
   const bom = raw.charCodeAt(0) === 0xfeff
   if (bom) raw = raw.slice(1)
@@ -113,7 +113,7 @@ function readText(file) {
   return { text: crlf ? raw.replace(/\r\n/g, '\n') : raw, bom, crlf }
 }
 
-function writeText(file, { text, bom, crlf }) {
+export function writeText(file, { text, bom, crlf }) {
   let out = crlf ? text.replace(/\n/g, '\r\n') : text
   if (bom) out = '﻿' + out
   fs.writeFileSync(file, out, 'utf8')
@@ -192,7 +192,7 @@ export function bodyTags(body) {
 
 // ---------- vault scan ----------
 
-function walk(root, rel = '', out = []) {
+export function walk(root, rel = '', out = []) {
   let entries
   try {
     entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true })

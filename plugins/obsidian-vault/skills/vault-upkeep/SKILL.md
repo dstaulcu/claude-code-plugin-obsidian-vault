@@ -36,6 +36,7 @@ The vault's location comes from the plugin settings and the SessionStart context
 | A new repo | A new tool note per [repo pages](references/repo-notes.md#creating-a-page) plus a line in `Code Projects Index.md` under the right theme |
 | A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
 | The user wants tag pages created, tags cleaned up, or tags shared with a team | Suggest `/obsidian-vault:groom-tags` (see [tags](references/tags.md#grooming)) |
+| The user wants their to-dos or Task Board cleaned up, triaged or groomed | Suggest `/obsidian-vault:groom-backlog` (see [tasks](references/tasks.md#grooming)) |
 | Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
 
 Log at natural milestones (a commit, a finished feature, a decision, the end of the session), not after every edit. If several bullets would say the same thing, write one. When the session spans midnight, log to the note for the day the work happened.

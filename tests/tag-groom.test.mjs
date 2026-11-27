@@ -283,3 +283,31 @@ test('command line prints usage and JSON', async () => {
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('folder settings may be full paths inside the vault, never outside it', () => {
+  const v = path.resolve('/home/me/My Vault')
+  assert.equal(tg.vaultFolder(v, 'Tags/_local'), 'Tags/_local')
+  assert.equal(tg.vaultFolder(v, 'Tags\\_local\\'), 'Tags/_local')
+  assert.equal(tg.vaultFolder(v, path.join(v, 'Tags')), 'Tags')
+  assert.equal(tg.vaultFolder(v, v), '')
+  assert.throws(() => tg.vaultFolder(v, '/home/me/Other/Tags'), /outside the vault/)
+  assert.throws(() => tg.vaultFolder(v, 'Tags/../../x'), /unusable folder name/)
+  // A Windows path to another vault, or one with a drive letter in the middle, is refused rather than nested.
+  assert.throws(() => tg.vaultFolder(v, 'H:/My Drive/second_brain/vault/Tags'), /outside the vault/)
+  assert.throws(() => tg.vaultFolder(v, 'Tags/H:/x'), /unusable folder name "H:"/)
+})
+
+test('apply writes pages under a full-path page folder inside the vault, and refuses one outside', async () => {
+  const { root, vault, reg } = fixture()
+  try {
+    write(vault, 'review.md', '- [x] page Definition: A thing. <!-- groom:page project/new-thing -->')
+    const r = await tg.apply(vault, 'review.md', { registry: reg, pageFolder: path.join(vault, 'Tags') + path.sep })
+    assert.deepEqual(r.pages.map((p) => p.path), ['Tags/project/new-thing.md'])
+    assert.match(read(vault, 'Tags/project/new-thing.md'), /Definition: A thing\./)
+    write(vault, 'review2.md', '- [x] page Definition: B. <!-- groom:page project/other-thing -->')
+    await assert.rejects(tg.apply(vault, 'review2.md', { registry: reg, pageFolder: path.join(root, 'elsewhere') }), /outside the vault/)
+    assert.ok(!fs.existsSync(path.join(root, 'elsewhere')))
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

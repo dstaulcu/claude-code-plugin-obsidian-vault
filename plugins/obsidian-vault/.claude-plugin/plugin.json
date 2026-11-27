@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
   "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, and grooms your tags against your tag registry.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "author": {
     "name": "dstaulcu"
   },
@@ -25,7 +25,7 @@
     "daily_notes_folder": {
       "type": "string",
       "title": "Daily notes folder",
-      "description": "Folder inside the vault that holds daily notes named YYYY-MM-DD.md.",
+      "description": "Folder inside the vault that holds daily notes named YYYY-MM-DD.md. A path relative to the vault (Daily Notes) or a full path inside it both work.",
       "required": false,
       "default": "Daily Notes"
     },
@@ -39,7 +39,7 @@
     "tools_folder": {
       "type": "string",
       "title": "Tools folder",
-      "description": "Folder inside the vault that holds a page per git repo, as <folder>/<repo-name>/readme.md, plus Code Projects Index.md.",
+      "description": "Folder inside the vault that holds a page per git repo, as <folder>/<repo-name>/readme.md, plus Code Projects Index.md. A path relative to the vault or a full path inside it both work.",
       "required": false,
       "default": "30-Resources/Tools"
     },

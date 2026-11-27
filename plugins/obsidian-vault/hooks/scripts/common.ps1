@@ -28,10 +28,22 @@ function Get-VaultRoot {
     return (Resolve-Path -LiteralPath $vault).ProviderPath.TrimEnd('\', '/')
 }
 
+function Resolve-VaultFolder {
+    # Full path of a folder setting. A path relative to the vault is joined onto it; a full
+    # path (drive letter or UNC share) is used as given. Join-Path in Windows PowerShell 5.1
+    # does not honor a full child path, so joining one would put the vault in it twice.
+    param([string]$Vault, [string]$Folder)
+    $f = [Environment]::ExpandEnvironmentVariables([string]$Folder).Trim().Replace('/', '\')
+    if ($f -match '^[A-Za-z]:\\' -or $f.StartsWith('\\')) { return $f.TrimEnd('\') }
+    $f = $f.Trim('\')
+    if ($f -eq '') { return $Vault }
+    return (Join-Path $Vault $f)
+}
+
 function Get-DailyNotesFolder {
     param([string]$Vault)
     $folder = Get-PluginOption -Key 'daily_notes_folder' -Default 'Daily Notes'
-    return (Join-Path $Vault $folder)
+    return (Resolve-VaultFolder -Vault $Vault -Folder $folder)
 }
 
 function Get-IsoWeekLabel {
@@ -86,7 +98,7 @@ function Write-DebugLog {
 function Get-ToolsFolder {
     param([string]$Vault)
     $folder = Get-PluginOption -Key 'tools_folder' -Default '30-Resources/Tools'
-    return (Join-Path $Vault $folder)
+    return (Resolve-VaultFolder -Vault $Vault -Folder $folder)
 }
 
 function ConvertTo-RepoKey {

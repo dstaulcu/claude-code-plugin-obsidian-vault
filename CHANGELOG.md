@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Fixed: when `daily_notes_folder` or `tools_folder` was a full path such as `H:/My Drive/.../vault/Daily Notes`, the hooks put the vault in the path twice. The session-start message showed a doubled daily note path and called the note "not created yet", the end-of-session reminder kept asking to log work already in the daily note, and repo Tools pages looked missing. Both settings now take a path relative to the vault or a full path. The hooks only read and remind, so no files were written to the wrong place.
+
 ## 0.4.2
 
 - Fixed: when a folder setting (`proposed_tags_folder`, `tag_review_folder`) was a full path such as `H:/My Drive/.../vault/Tags`, `groom-tags apply` nested it inside the vault (a stray `H` folder at the vault root) instead of writing the tag pages where Obsidian looks. Folder settings may now be a path relative to the vault or a full path inside it; a full path outside the vault stops the run with a clear message, and apply reads each new page back before going on.

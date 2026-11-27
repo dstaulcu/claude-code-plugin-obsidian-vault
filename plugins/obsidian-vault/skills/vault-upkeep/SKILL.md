@@ -13,7 +13,7 @@ The vault's location comes from the plugin settings and the SessionStart context
 
 ## Ground rules
 
-1. **Read before you write.** Open the note and edit it in place. Never rewrite a whole note to change a line, never reorder or reword the user's own lines, and keep frontmatter keys you didn't add.
+1. **Read before you write.** Read every vault file with the Read tool in this session before you Edit or Write it, including today's daily note and a note you created a moment ago; Claude Code refuses an edit to a file it hasn't read. If an edit fails because the file changed (Obsidian or sync may have saved it), read it again and redo the edit. Edit the note in place. Never rewrite a whole note to change a line, never reorder or reword the user's own lines, and keep frontmatter keys you didn't add.
 2. **Keep the formats exactly.** Follow [note formats](references/note-formats.md) and [daily notes](references/daily-notes.md) to the character: headings, emoji, frontmatter keys, wikilinks.
 3. **Tag every entry** with facet tags from the registry (see [tags](references/tags.md)). Never invent a tag silently: reuse an existing one, or propose a new one as a tag page with `status: proposed` and tell the user.
 4. **Write outcomes, not transcripts.** One past-tense bullet per thing done or decided, in plain words a person would write. No command output, file diffs, tool names of your own, or step-by-step narration.
@@ -42,7 +42,7 @@ Log at natural milestones (a commit, a finished feature, a decision, the end of 
 
 1. Work out today's date in the user's local time and the note path `<vault>/<daily folder>/YYYY-MM-DD.md`.
 2. If the note doesn't exist, create it from the [daily note format](references/daily-notes.md#creating-todays-note).
-3. Read it. Skip anything already logged (another session may have written it).
+3. Read it with the Read tool before any edit, even if you just created it. Skip anything already logged (another session may have written it).
 4. Add Completed bullets at the end of the Completed section, each ending in its tags. Replace a lone `- TBD` placeholder rather than writing under it.
 5. Add or update to-dos where the table above says.
 6. Update tool or project notes if the work changed them, then mention in one line what you logged.

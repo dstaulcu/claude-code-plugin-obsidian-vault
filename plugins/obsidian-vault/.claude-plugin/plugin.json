@@ -1,0 +1,46 @@
+{
+  "name": "obsidian-vault",
+  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, and nudges each session to log its work in today's daily note.",
+  "version": "0.1.0",
+  "author": {
+    "name": "dstaulcu"
+  },
+  "repository": "https://github.com/dstaulcu/claude-code-plugin-obsidian-vault",
+  "keywords": [
+    "obsidian",
+    "daily-notes",
+    "para",
+    "tasks",
+    "tags"
+  ],
+  "userConfig": {
+    "vault_path": {
+      "type": "directory",
+      "title": "Obsidian vault folder",
+      "description": "Full path to the vault's root folder (the one that holds .obsidian). Leave empty to turn the plugin's hooks off.",
+      "required": false,
+      "default": ""
+    },
+    "daily_notes_folder": {
+      "type": "string",
+      "title": "Daily notes folder",
+      "description": "Folder inside the vault that holds daily notes named YYYY-MM-DD.md.",
+      "required": false,
+      "default": "Daily Notes"
+    },
+    "proposed_tags_folder": {
+      "type": "string",
+      "title": "Folder for proposed tags",
+      "description": "Folder inside the vault where a session writes a proposed tag page, as <folder>/<facet>/<name>.md with status: proposed.",
+      "required": false,
+      "default": "Tags/example-org/example-component"
+    },
+    "end_of_session_nudge": {
+      "type": "boolean",
+      "title": "Nudge to log work",
+      "description": "When on, Claude is asked once to log a session's work in today's daily note after it edits files or commits, and again after a long gap.",
+      "required": false,
+      "default": true
+    }
+  }
+}

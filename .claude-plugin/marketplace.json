@@ -1,0 +1,16 @@
+{
+  "name": "obsidian-vault-tools",
+  "owner": {
+    "name": "dstaulcu"
+  },
+  "metadata": {
+    "description": "Claude Code plugins that help sessions keep a PARA-style Obsidian vault: daily notes, to-dos and tags."
+  },
+  "plugins": [
+    {
+      "name": "obsidian-vault",
+      "source": "./plugins/obsidian-vault",
+      "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, and nudges each session to log its work in today's daily note."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+---
+name: vault-upkeep
+description: Knows the user's Obsidian vault (PARA folders, daily notes, project hub notes, tool and repo notes, tag pages, Task Board to-dos) and how to keep it. Use before reading or writing anything in the vault, when logging what a session did or decided to today's daily note, when adding, moving or closing a to-do, when a repo changes and its tool note should too, or when a note needs tags.
+when_to_use: The user mentions their vault, Obsidian, daily note, to-do list, Kanban or Task Board; a session finishes meaningful work or reaches a decision worth recording; a Stop hook asks you to log work; a new project, repo or tag appears.
+argument-hint: "[what to log or update]"
+---
+
+# Keeping the Obsidian vault
+
+The vault is the user's visual control plane: daily notes show what happened, project hub notes hold project plans and their to-dos, and the Task Board plugin turns every `- [ ]` line in the vault into a Kanban card. Sessions contribute so the user never has to retype what Claude Code already did.
+
+The vault's location comes from the plugin settings and the SessionStart context ("Vault: ..."). If neither gives a path, ask the user once for it and suggest they set `vault_path` in the plugin's settings (`/plugin`, then configure obsidian-vault).
+
+## Ground rules
+
+1. **Read before you write.** Open the note and edit it in place. Never rewrite a whole note to change a line, never reorder or reword the user's own lines, and keep frontmatter keys you didn't add.
+2. **Keep the formats exactly.** Follow [note formats](references/note-formats.md) and [daily notes](references/daily-notes.md) to the character: headings, emoji, frontmatter keys, wikilinks.
+3. **Tag every entry** with facet tags from the registry (see [tags](references/tags.md)). Never invent a tag silently: reuse an existing one, or propose a new one as a tag page with `status: proposed` and tell the user.
+4. **Write outcomes, not transcripts.** One past-tense bullet per thing done or decided, in plain words a person would write. No command output, file diffs, tool names of your own, or step-by-step narration.
+5. **Keep secrets and other people's private details out.** No tokens, passwords, internal hostnames or customer data. Work happening on a work network stays at the level the user would put in a home note.
+6. **Ask before destructive changes.** Don't delete, move or rename notes or folders, archive daily notes, or change Obsidian settings and plugin data (`.obsidian/`) unless the user asked.
+7. **Plain Markdown files only.** Don't create notes outside the folders described here; use `00-Inbox` when nothing fits.
+
+## When to write, and where
+
+| What happened | Where it goes |
+|---|---|
+| Work finished or a decision made in this session | Bullet under `### ✅ Completed` in **today's** daily note |
+| A loose to-do that belongs to no project | `- [ ]` under `### 📋 To Do` in today's daily note |
+| A to-do for a project | The `## Steps` (or the note's existing to-do section) of that project's hub note in `10-Projects/` |
+| A to-do tied to a device or tool | That device or tool note (devices use a `## Maintenance` section) |
+| A to-do you finished | Tick it where it already lives (`- [x]`); don't copy it into the daily note's To Do |
+| A to-do waiting on someone else | Keep it open, add `#waiting` (see [tasks](references/tasks.md)) |
+| A repo gained a feature, release, or changed direction | That repo's tool note in `30-Resources/Tools/<repo>/readme.md`, and a Completed bullet in the daily note |
+| A new repo | A new tool note from the [tool note format](references/note-formats.md#tool-and-repo-notes) plus a line in `Code Projects Index.md` under the right theme |
+| A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
+| Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
+
+Log at natural milestones (a commit, a finished feature, a decision, the end of the session), not after every edit. If several bullets would say the same thing, write one. When the session spans midnight, log to the note for the day the work happened.
+
+## Logging a session (the usual flow)
+
+1. Work out today's date in the user's local time and the note path `<vault>/<daily folder>/YYYY-MM-DD.md`.
+2. If the note doesn't exist, create it from the [daily note format](references/daily-notes.md#creating-todays-note).
+3. Read it. Skip anything already logged (another session may have written it).
+4. Add Completed bullets at the end of the Completed section, each ending in its tags. Replace a lone `- TBD` placeholder rather than writing under it.
+5. Add or update to-dos where the table above says.
+6. Update tool or project notes if the work changed them, then mention in one line what you logged.
+
+For anything you are unsure about (which project, which tag, whether to log at all), prefer asking in one short question over guessing, and prefer not logging over logging noise.
+
+## References
+
+- [Vault layout](references/vault-layout.md): folders and what lives where
+- [Daily notes](references/daily-notes.md): format, placement, examples
+- [Note formats](references/note-formats.md): project hub, tool and repo notes, device notes, tag pages
+- [Tags](references/tags.md): facets, registry, proposing a tag
+- [Tasks](references/tasks.md): Task Board statuses, dates, recurrence, `#waiting`

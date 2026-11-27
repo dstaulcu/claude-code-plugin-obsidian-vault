@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Tag review notes now explain the workflow at the top: `next_step` and `changes_registry` properties, and a short "How this review works" guide (tick what you want, run apply, what each section changes, and that the tag registry server is never changed from the note). Notes written before this update don't have it; the next review does.
+
 ## 0.4.0
 
 - Tools pages for git repos now link the remote repo under the title (`Repo: [owner/name](https://github.com/owner/name)`), so it's clickable in Obsidian. The link comes from the `origin` remote as an https address, and a repo without a hosted remote gets none.

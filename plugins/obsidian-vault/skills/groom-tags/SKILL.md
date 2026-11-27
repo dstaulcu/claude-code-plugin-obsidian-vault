@@ -32,11 +32,11 @@ Take these from the SessionStart context ("Vault:", "Proposed tags go in:", "Tag
 ## With no arguments: write a review note
 
 1. Run `review` with the options above. It scans the vault (not `Tags/`, the review folder, `Templates`, `Scheduled Agents`, or ` (previous)` / ` (1)` copies), compares every tag in use with the tag pages and the registry, and writes `<review folder>/Tag Review YYYY-MM-DD.md`. It prints a JSON summary. Nothing else in the vault is written.
-2. Read the new note with the Read tool, then improve it with Edit, keeping every `<!-- groom:... -->` marker exactly as written:
+2. Read the new note with the Read tool, then improve it with Edit, keeping every `<!-- groom:... -->` marker exactly as written. Leave the front matter and the "How this review works" guide at the top as they are; they explain the workflow to the user:
    - **Definitions.** For each line still showing `Definition: _(fill in)_`, use the `samples` in the JSON (lines from the user's notes) to draft one plain sentence saying what the tag covers. If the samples don't make it clear, leave the placeholder. Never put a person's private details in a definition.
    - **Renames by judgment.** The "For your information" list holds tags that don't fit `<facet>/<name>`. Where one clearly means an existing tag, or clearly fits a facet, add a line under "## Renames" in the same shape: ``- [ ] `old` → `new` in N notes: why. <!-- groom:rename old new -->`` (tags without `#`, lowercase). Leave the rest alone.
    - **Team proposals.** Leave `TEAM` for the user unless they already named the team. Remove a proposed line for anything personal: a person, a family matter, health, money, or a private project. People and `with/` tags are never proposed.
-3. Tell the user, in a few lines: where the note is, how many pages, renames and team proposals it suggests, and that they tick what they want (editing any definition or `TEAM`) and then run `/obsidian-vault:groom-tags apply`. Mention once that Task Board shows these checkboxes unless its scan filters skip the review folder. If the registry couldn't be read, say which source the script fell back to.
+3. Tell the user, in a few lines: where the note is, how many pages, renames and team proposals it suggests, and that they tick what they want (editing any definition or `TEAM`) and then run `/obsidian-vault:groom-tags apply`. Say they needn't do it all at once: a few new tag pages is a good start, and nothing reaches the tag registry server. Mention once that Task Board shows these checkboxes unless its scan filters skip the review folder. If the registry couldn't be read, say which source the script fell back to.
 
 ## `apply`: do the ticked items
 

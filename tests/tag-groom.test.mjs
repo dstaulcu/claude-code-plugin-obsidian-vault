@@ -150,6 +150,13 @@ test('review writes a note that changes nothing else, and apply only does ticked
     assert.equal(read(vault, 'Daily Notes/2026-11-01.md'), before)
     let text = read(vault, note)
     assert.match(text, /type: tag-review/)
+    // the note explains the workflow itself: front matter properties and a guide callout
+    const fm = text.split('\n---\n')[0]
+    assert.match(fm, /\nnext_step: ".*\/obsidian-vault:groom-tags apply.*"/)
+    assert.match(fm, /\nchanges_registry: "No\./)
+    assert.match(text, /> \[!info\] How this review works/)
+    assert.match(text, /only add pages under `Tags\/_local`/)
+    assert.match(text, /registry server is never changed/)
     assert.match(text, /- \[ \] `tool\/splunk` .*<!-- groom:page tool\/splunk -->/)
     assert.match(text, /<!-- groom:rename tools\/git tool\/git -->/)
     assert.match(text, /<!-- groom:promote tool\/splunk TEAM -->/)

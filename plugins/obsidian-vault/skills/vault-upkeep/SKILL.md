@@ -1,7 +1,7 @@
 ---
 name: vault-upkeep
-description: Knows the user's Obsidian vault (PARA folders, daily notes, project hub notes, tool and repo notes, tag pages, Task Board to-dos) and how to keep it. Use before reading or writing anything in the vault, when logging what a session did or decided to today's daily note, when adding, moving or closing a to-do, when a repo changes and its tool note should too, or when a note needs tags.
-when_to_use: The user mentions their vault, Obsidian, daily note, to-do list, Kanban or Task Board; a session finishes meaningful work or reaches a decision worth recording; a Stop hook asks you to log work; a new project, repo or tag appears.
+description: Knows the user's Obsidian vault (PARA folders, daily notes, project hub notes, tool and repo notes, tag pages, Task Board to-dos) and how to keep it. Use before reading or writing anything in the vault, when logging what a session did or decided to today's daily note, when adding, moving or closing a to-do, when a session works in a git repo whose Tools page is missing or out of date, when a repo changes and its tool note should too, or when a note needs tags.
+when_to_use: The user mentions their vault, Obsidian, daily note, to-do list, Kanban or Task Board; a session finishes meaningful work or reaches a decision worth recording; a Stop hook asks you to log work; a new project, repo or tag appears; the SessionStart or Stop hook says a repo's Tools page is missing or out of date.
 argument-hint: "[what to log or update]"
 ---
 
@@ -32,7 +32,8 @@ The vault's location comes from the plugin settings and the SessionStart context
 | A to-do you finished | Tick it where it already lives (`- [x]`); don't copy it into the daily note's To Do |
 | A to-do waiting on someone else | Keep it open, add `#waiting` (see [tasks](references/tasks.md)) |
 | A repo gained a feature, release, or changed direction | That repo's tool note in `30-Resources/Tools/<repo>/readme.md`, and a Completed bullet in the daily note |
-| A new repo | A new tool note from the [tool note format](references/note-formats.md#tool-and-repo-notes) plus a line in `Code Projects Index.md` under the right theme |
+| The session works in a git repo with no Tools page, or the README changed since the page was updated | Create or refresh `30-Resources/Tools/<repo>/readme.md` from the README, once per session (see [repo pages](references/repo-notes.md)) |
+| A new repo | A new tool note per [repo pages](references/repo-notes.md#creating-a-page) plus a line in `Code Projects Index.md` under the right theme |
 | A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
 | Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
 
@@ -54,5 +55,6 @@ For anything you are unsure about (which project, which tag, whether to log at a
 - [Vault layout](references/vault-layout.md): folders and what lives where
 - [Daily notes](references/daily-notes.md): format, placement, examples
 - [Note formats](references/note-formats.md): project hub, tool and repo notes, device notes, tag pages
+- [Repo pages](references/repo-notes.md): a Tools page for every git repo, created and refreshed from its README
 - [Tags](references/tags.md): facets, registry, proposing a tag
 - [Tasks](references/tasks.md): Task Board statuses, dates, recurrence, `#waiting`

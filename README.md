@@ -115,7 +115,7 @@ The hooks need `git` on PATH; without it they skip the repo check.
 
 Tags pile up faster than tag pages: sessions and you add tags as you work, a facet gets misspelled (`tools/` for `tool/`), and some tags turn out to be worth sharing with your team. Grooming catches the vault up, with you reviewing every change.
 
-1. **`/obsidian-vault:groom-tags`** scans the vault (not `Tags/`, the review folder, `Templates`, `Scheduled Agents`, or ` (previous)` / ` (1)` copies), compares each tag in use with the tag pages in the vault and with the registry, and writes `Tag Review YYYY-MM-DD.md` in the review folder. Claude then drafts a one-line definition for each new page from how you use the tag. Nothing else is written.
+1. **`/obsidian-vault:groom-tags`** scans the vault (not `Tags/`, the review folder, `Templates`, `Scheduled Agents`, or ` (previous)` / ` (1)` copies), compares each tag in use with the tag pages in the vault and with the registry, and writes `Tag Review YYYY-MM-DD.md` in the review folder. Claude then drafts a one-line definition for each new page from how you use the tag. Nothing else is written. The note explains itself: a `next_step` and a `changes_registry` property, and a short "How this review works" guide at the top.
 2. **You review.** Tick the lines you want, edit any definition, and put the team id in place of `TEAM` on a team proposal.
 3. **`/obsidian-vault:groom-tags apply`** does only the ticked lines, shows you a dry run first, and stamps each line `(applied <date>)` so it is never done twice.
 

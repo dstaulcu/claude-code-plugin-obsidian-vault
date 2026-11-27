@@ -388,11 +388,34 @@ export async function inventory(vault, opts = {}) {
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const usageText = (x) => `${plural(x.notes, 'note')}, last ${x.last || 'unknown'}`
 
+// Shown at the top of every review note, so the note explains itself to someone
+// who never read the README. Front matter values must stay free of double quotes.
+const REVIEW_NEXT_STEP = 'Tick the lines you want, then run /obsidian-vault:groom-tags apply in Claude Code. Unticked lines are skipped.'
+const REVIEW_REGISTRY = 'No. Only a ticked team line writes into your local registry clone, and nothing is committed or pushed without your yes.'
+
+export function reviewGuide(pageFolder) {
+  return [
+    '> [!info] How this review works',
+    '> You decide here; nothing changes until you apply, and only ticked lines are done.',
+    '> 1. **Tick** the lines you want and edit any definition. You don\'t have to do them all: start with a few new tag pages and leave the rest for another day.',
+    '> 2. **Apply** by running `/obsidian-vault:groom-tags apply` in Claude Code. It shows a dry run first, then does only the ticked lines and marks them `(applied <date>)`. Run it again whenever you tick more.',
+    '>',
+    `> - **New tag pages** only add pages under \`${pageFolder}\`.`,
+    '> - **Renames** change the tag in every note that uses it.',
+    '> - **Worth sharing with a team** writes into your local registry clone, if you have set one, and Claude asks before any commit, push or merge request. Your tag registry server is never changed from here.',
+    '> - **For your information** needs nothing from you.',
+  ]
+}
+
 export function renderReview(inv) {
   const L = []
-  L.push('---', 'tags:', `date: ${inv.generated}`, 'type: tag-review', '---', '', `# Tag review ${inv.generated}`, '')
-  L.push(`Tick what you want, edit any definition, then run \`/obsidian-vault:groom-tags apply\` in Claude Code. Nothing in your notes changes until then, and only ticked lines are applied.`)
-  L.push('')
+  L.push(
+    '---', 'tags:', `date: ${inv.generated}`, 'type: tag-review',
+    `next_step: "${REVIEW_NEXT_STEP}"`,
+    `changes_registry: "${REVIEW_REGISTRY}"`,
+    '---', '', `# Tag review ${inv.generated}`, '',
+  )
+  L.push(...reviewGuide(inv.settings.pageFolder), '')
   L.push(`These checkboxes show up on Task Board unless its scan filters skip \`${inv.settings.reviewFolder}\`.`)
   L.push('')
   L.push(`Scanned ${plural(inv.counts.notesScanned, 'note')}: ${plural(inv.counts.tagsInUse, 'tag')} in use, ${inv.counts.withPage} with a tag page. Registry: ${inv.registry.sources.join('; ')} (${plural(inv.registry.tags, 'tag')}).`)

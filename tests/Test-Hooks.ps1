@@ -51,6 +51,19 @@ try {
     Check 'session-start names the tag review folder' ($ctx -like '*Tag reviews go in: 00-Inbox/Tag Reviews*')
     Check 'session-start puts proposed tags in Tags/_local by default' ($ctx -like '*Proposed tags go in: Tags/_local/*')
 
+    # Folder settings may be a full path inside the vault (not joined onto it a second time)
+    $env:CLAUDE_PLUGIN_OPTION_DAILY_NOTES_FOLDER = $daily.Replace('\', '/')
+    $note0 = Join-Path $daily ((Get-Date -Format 'yyyy-MM-dd') + '.md')
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 's0b'; hook_event_name = 'SessionStart'; source = 'startup' }
+    $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
+    Check 'full-path daily notes folder is not doubled' ($ctx.Contains("Today's daily note: $note0 ("))
+    $t0 = New-Transcript 's0c'
+    Add-ToolUse $t0 'Write' @{ file_path = 'C:/code/demo/c.ps1'; content = 'x' }
+    Add-ToolUse $t0 'Bash' @{ command = 'git commit -m "c"' }
+    Add-ToolUse $t0 'Edit' @{ file_path = $note0; old_string = 'TBD'; new_string = 'done' }
+    Check 'full-path daily notes folder: logged work does not nudge' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's0c'; transcript_path = $t0; stop_hook_active = $false }) -eq '')
+    $env:CLAUDE_PLUGIN_OPTION_DAILY_NOTES_FOLDER = 'Daily Notes'
+
     # Stop: small work, no nudge
     $t1 = New-Transcript 's1'
     $stop1 = @{ session_id = 's1'; transcript_path = $t1; hook_event_name = 'Stop'; stop_hook_active = $false }

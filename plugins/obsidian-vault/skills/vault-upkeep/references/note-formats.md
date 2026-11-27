@@ -51,7 +51,9 @@ tags:
 
 # Example Service
 
-What it is and who it's for, in two sentences. Repo: `<owner>/<repo>`. Started [[2026-11-24]].
+Repo: [<owner>/<repo>](https://github.com/<owner>/<repo>)
+
+What it is and who it's for, in two sentences. Started [[2026-11-24]].
 
 ## What it does
 - ...

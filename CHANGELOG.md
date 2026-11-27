@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Tools pages for git repos now link the remote repo under the title (`Repo: [owner/name](https://github.com/owner/name)`), so it's clickable in Obsidian. The link comes from the `origin` remote as an https address, and a repo without a hosted remote gets none.
+- Existing pages that lack the link are reported at session start and once at stop, and the session adds it as a one-line edit, turning an existing `` Repo: `owner/name` `` mention into the link where there is one. Pages with `readme_sync: off` are left alone.
+
 ## 0.3.0
 
 - Added `/obsidian-vault:groom-tags`: finds tags you use that have no tag page, tags that are misspelled or deprecated, and local tags worth proposing to a team in the tag registry. It writes a dated review note with a checkbox per suggestion, and `/obsidian-vault:groom-tags apply` does only the ticked ones (new local tag pages, renames across your notes, proposals written into a local registry clone for you to review before anything is pushed).

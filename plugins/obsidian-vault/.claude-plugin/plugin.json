@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
   "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, and grooms your tags against your tag registry.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "dstaulcu"
   },

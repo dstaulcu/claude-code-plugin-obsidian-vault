@@ -131,8 +131,12 @@ try {
             }
             if ($repoPage -and $repoPage.State -eq 'missing') {
                 $repoReason = "this session worked in the git repo $($repoPage.Repo.Slug), which has no Tools page in the vault yet ($($repoPage.Page)). Load the obsidian-vault:vault-upkeep skill and create it from the repo's README as its repo pages reference says, and add the repo to the Code Projects Index."
+                if ($repoPage.Repo.WebUrl) { $repoReason += " Put Repo: [$($repoPage.Repo.Slug)]($($repoPage.Repo.WebUrl)) under its title." }
             } elseif ($repoPage -and $repoPage.State -eq 'stale') {
                 $repoReason = "the README of $($repoPage.Repo.Slug) changed on $($repoPage.Repo.ReadmeDate), after its Tools page ($($repoPage.Page)) was last updated ($($repoPage.Updated)). Load the obsidian-vault:vault-upkeep skill and refresh the page's summary from the README as its repo pages reference says, keeping the user's own sections."
+                if ($repoPage.NeedsLink) { $repoReason += " Also add Repo: [$($repoPage.Repo.Slug)]($($repoPage.Repo.WebUrl)) under its title." }
+            } elseif ($repoPage -and $repoPage.State -eq 'current' -and $repoPage.NeedsLink) {
+                $repoReason = "the Tools page for $($repoPage.Repo.Slug) ($($repoPage.Page)) has no link to the remote yet. Load the obsidian-vault:vault-upkeep skill and add Repo: [$($repoPage.Repo.Slug)]($($repoPage.Repo.WebUrl)) under the page's title as its repo pages reference says, a one-line edit."
             }
             if ($repoReason) {
                 $repoReason += ' If the user said not to keep a page for this repo, skip it and do not mention this note.'

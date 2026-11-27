@@ -118,6 +118,7 @@ try {
 
         $ctx = Get-StartContext $subDir
         Check 'repo page missing is reported' ($ctx -like '*example/demo-repo*no Tools page*' -and $ctx -like '*demo-repo\readme.md*')
+        Check 'missing page gets the remote link' ($ctx -like '*under the page*title*https://github.com/example/demo-repo)*')
 
         # Stop: once per session, even without other work
         $t6 = New-Transcript 's6'
@@ -138,6 +139,17 @@ try {
         Set-Content -LiteralPath $page -Value "---`ntool: Demo Repo`nrepo: https://github.com/Example/demo-repo`nupdated: $today`n---`n# Demo Repo" -Encoding UTF8
         $ctx = Get-StartContext $repoDir
         Check 'repo page found by repo frontmatter' ($ctx -like '*Its Tools page is*Demo Repo Notes*')
+        Check 'page without a remote link is reported' ($ctx -like '*no link to the remote yet*(https://github.com/example/demo-repo)*')
+        $t10 = New-Transcript 's10'
+        $out = Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's10'; transcript_path = $t10; stop_hook_active = $false; cwd = $repoDir }
+        Check 'missing remote link nudges at stop' ($out -ne '' -and ($out | ConvertFrom-Json).reason -like '*no link to the remote*')
+
+        # The link in the body settles it (the frontmatter repo: alone does not)
+        Set-Content -LiteralPath $page -Value "---`ntool: Demo Repo`nrepo: https://github.com/Example/demo-repo`nupdated: $today`n---`n# Demo Repo`n`nRepo: [example/demo-repo](https://github.com/example/demo-repo)" -Encoding UTF8
+        $ctx = Get-StartContext $repoDir
+        Check 'page with a remote link is current' ($ctx -like '*Its Tools page is*Demo Repo Notes*' -and $ctx -notlike '*no link to the remote*')
+        $t11 = New-Transcript 's11'
+        Check 'current page with link: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's11'; transcript_path = $t11; stop_hook_active = $false; cwd = $repoDir }) -eq '')
 
         # README newer than the page
         Set-Content -LiteralPath $page -Value "---`ntool: Demo Repo`nrepo: https://github.com/example/demo-repo`nupdated: 2000-01-01`n---`n# Demo Repo" -Encoding UTF8

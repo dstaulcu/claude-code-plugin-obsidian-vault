@@ -20,7 +20,7 @@ scripts/validate.ps1, validate.sh        claude plugin validate --strict
 ```
 
 - **`vault-upkeep` skill.** Claude loads it whenever it is about to read or write the vault, log work, or add a to-do. It describes the folders, the exact daily note format (`### ✅ Completed` / `### 📋 To Do`, ISO week link), project hub and tool note formats, tag facets and how to propose a new tag, and Task Board statuses, dates and `#waiting`.
-- **`/obsidian-vault:log-session`.** Run it to log the current session right away. Arguments are added to the log, for example `/obsidian-vault:log-session asleep around 10, score 82`.
+- **`/obsidian-vault:log-session`.** Run it to log the current session right away. With no arguments it skips a session that did nothing worth logging. Any argument logs the session regardless and is used as its gist, for example `/obsidian-vault:log-session tried the new vault plugin` or `/obsidian-vault:log-session log this anyway`.
 - **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. It prints nothing when no vault is set.
 - **Stop hook (the nudge).** When a session has edited files outside the vault or made commits, and nothing has been written to a daily note since, Claude is asked once to log the work before it stops. It stays quiet for small changes (under 3 points: an edit is 1, a commit is 3), never fires twice in a row, waits 90 minutes before asking again in the same session, and can be switched off. If the work isn't worth logging, Claude just finishes.
 

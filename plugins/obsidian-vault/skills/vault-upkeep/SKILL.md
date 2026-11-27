@@ -35,6 +35,7 @@ The vault's location comes from the plugin settings and the SessionStart context
 | The session works in a git repo with no Tools page, or the README changed since the page was updated | Create or refresh `30-Resources/Tools/<repo>/readme.md` from the README, once per session (see [repo pages](references/repo-notes.md)) |
 | A new repo | A new tool note per [repo pages](references/repo-notes.md#creating-a-page) plus a line in `Code Projects Index.md` under the right theme |
 | A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
+| The user wants tag pages created, tags cleaned up, or tags shared with a team | Suggest `/obsidian-vault:groom-tags` (see [tags](references/tags.md#grooming)) |
 | Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
 
 Log at natural milestones (a commit, a finished feature, a decision, the end of the session), not after every edit. If several bullets would say the same thing, write one. When the session spans midnight, log to the note for the day the work happened.
@@ -56,5 +57,5 @@ For anything you are unsure about (which project, which tag, whether to log at a
 - [Daily notes](references/daily-notes.md): format, placement, examples
 - [Note formats](references/note-formats.md): project hub, tool and repo notes, device notes, tag pages
 - [Repo pages](references/repo-notes.md): a Tools page for every git repo, created and refreshed from its README
-- [Tags](references/tags.md): facets, registry, proposing a tag
+- [Tags](references/tags.md): facets, registry, proposing a tag, grooming
 - [Tasks](references/tasks.md): Task Board statuses, dates, recurrence, `#waiting`

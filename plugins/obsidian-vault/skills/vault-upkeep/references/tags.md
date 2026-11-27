@@ -28,8 +28,14 @@ The registry's facet list is authoritative and can grow. Check `Tags/core/facets
 When no existing tag fits and the entry needs one (for example a new project):
 
 1. Write a tag page at `<proposed tags folder>/<facet>/<name>.md`. The folder comes from the plugin setting `proposed_tags_folder` and the SessionStart context.
-2. Use `status: proposed`.
+2. Use `status: proposed` and `owner: local` (the registry's core group or a team sets its own owner when it accepts the tag).
 3. Use the tag in the entry anyway, and tell the user in one line that you proposed it, so they can accept it into the registry or rename it.
+
+Never create a page for a tag the registry defines (look it up in `Tags/` or the registry first); importing it with the Tag Registry Client brings its page, and two pages with the same alias confuse tag tools.
+
+## Grooming
+
+Tags drift: sessions and the user add tags without pages, misspell facets (`tools/` for `tool/`), or keep using a deprecated tag. `/obsidian-vault:groom-tags` (the `groom-tags` skill) finds these, writes a dated review note with a checkbox per suggestion, and applies only the ticked ones with `/obsidian-vault:groom-tags apply`. It also lists local tags used often enough to propose to a team in the registry. Suggest it when the user asks about missing tag pages, tag clean-up, or sharing tags with a team; don't run it unasked.
 
 Never edit tag pages under `Tags/core/` or pages that came from the registry (they carry a `glossary_hash` frontmatter key and are overwritten on import).
 
@@ -42,7 +48,7 @@ aliases: ["#project/example-project"]
 facet: project
 status: proposed
 replaced_by:
-owner: core
+owner: local
 ---
 
 # project/example-project

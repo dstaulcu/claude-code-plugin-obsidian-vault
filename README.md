@@ -95,11 +95,14 @@ It then tells the session one of:
 
 | State | Meaning | What the session does |
 |---|---|---|
-| missing | No page yet | Creates it from the README (purpose, what it does, install and use, remote and default branch, tags) and adds it to the Code Projects Index |
+| missing | No page yet | Creates it from the README (purpose, what it does, install and use, a link to the remote and its default branch, tags) and adds it to the Code Projects Index |
 | out of date | The README's last commit is newer than the page's `updated:` date | Refreshes the summary sections, bumps `updated`, adds a `## Log` line if something meaningful changed |
 | current | Page is up to date | Nothing, beyond the usual notes when the repo changes |
+| no link | An existing page doesn't link the remote in its body (only in `repo:`) | Adds `Repo: [owner/name](https://host/owner/name)` under the title, or turns an existing `` Repo: `owner/name` `` mention into the link; a one-line edit |
 
-The Stop hook asks once per session if the page is still missing or out of date and nothing in the Tools folder was written. Nothing is checked or said when:
+The link is the `origin` remote turned into its https web address (ssh, credentials, ports and `.git` removed). A repo without a hosted remote gets no link.
+
+The Stop hook asks once per session if the page is still missing, out of date or without a link and nothing in the Tools folder was written. Nothing is checked or said when:
 
 - `repo_tool_pages` is off,
 - the repo is listed under `## Not documented` in the Code Projects Index (write it as `` `repo-name` ``),

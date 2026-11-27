@@ -107,6 +107,29 @@ function ConvertTo-RepoKey {
     return $u.ToLowerInvariant()
 }
 
+function ConvertTo-RepoWebUrl {
+    # The https web address of a hosted remote, keeping its letter case
+    # (git@github.com:Owner/name.git -> https://github.com/Owner/name), without
+    # credentials, port or .git. Returns '' for a local path or anything unrecognized.
+    param([string]$Url)
+    if (-not $Url) { return '' }
+    $u = $Url.Trim()
+    if ($u -match '^[A-Za-z]:[\\/]' -or $u -match '^(file://|/|\\\\|\.)') { return '' }
+    if ($u -match '^[^@/:]+@([^:/]+):(.+)$') {
+        $u = $Matches[1] + '/' + $Matches[2]
+    } else {
+        $u = $u -replace '^[A-Za-z][A-Za-z0-9+.-]*://', ''
+        $u = $u -replace '^[^@/]+@', ''
+    }
+    $u = $u -replace '^([^/]+):\d+/', '$1/'
+    $u = $u.TrimEnd('/')
+    if ($u -match '\.git$') { $u = $u.Substring(0, $u.Length - 4) }
+    $parts = @($u -split '/' | Where-Object { $_ })
+    if ($parts.Count -lt 3 -or $parts[0] -notmatch '^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') { return '' }
+    if ($u -match '[\s<>"`()\[\]]') { return '' }
+    return ('https://' + ($parts -join '/'))
+}
+
 function Test-RepoKeyMatch {
     # True when two repo keys name the same repo; "owner/name" matches "host/owner/name".
     param([string]$A, [string]$B)
@@ -138,10 +161,13 @@ function Get-GitRepoInfo {
     $top = Invoke-Git -Dir $Path -GitArgs @('rev-parse', '--show-toplevel')
     if (-not $top) { return $null }
 
-    $key = ConvertTo-RepoKey (Invoke-Git -Dir $top -GitArgs @('remote', 'get-url', 'origin'))
+    $remote = Invoke-Git -Dir $top -GitArgs @('remote', 'get-url', 'origin')
+    $key = ConvertTo-RepoKey $remote
+    $webUrl = ConvertTo-RepoWebUrl $remote
     $parts = @($key -split '/' | Where-Object { $_ })
     if ($parts.Count -ge 1) { $name = $parts[-1] } else { $name = Split-Path -Leaf $top }
     if ($parts.Count -ge 3) { $slug = ($parts[1..($parts.Count - 1)]) -join '/' } else { $slug = $name }
+    if ($webUrl) { $slug = $webUrl -replace '^https://[^/]+/', '' }   # keeps the remote's letter case for the link text
     $name = $name -replace '[^A-Za-z0-9._-]', '-'
 
     $readme = Get-ChildItem -LiteralPath $top -File -ErrorAction SilentlyContinue |
@@ -161,6 +187,7 @@ function Get-GitRepoInfo {
         Key        = $key
         Name       = $name
         Slug       = $slug
+        WebUrl     = $webUrl
         Readme     = $readmeName
         ReadmeDate = $readmeDate
     }
@@ -191,6 +218,18 @@ function Test-RepoSkipped {
     $m = [regex]::Match($text, '(?ims)^##\s+Not documented\s*$(.*?)(?=^##\s|\z)')
     if (-not $m.Success) { return $false }
     return ($m.Groups[1].Value.IndexOf('`' + $Name + '`', [StringComparison]::OrdinalIgnoreCase) -ge 0)
+}
+
+function Test-NoteBodyHasText {
+    # True when the note's body (after its frontmatter) contains $Text, ignoring case.
+    param([string]$Path, [string]$Text)
+    if (-not $Text) { return $true }
+    try { $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop } catch { return $true }
+    if (-not $raw) { return $false }
+    $body = $raw
+    $m = [regex]::Match($raw, '\A\uFEFF?---\r?\n.*?\r?\n---[ \t]*(\r?\n|\z)', 'Singleline')
+    if ($m.Success) { $body = $raw.Substring($m.Length) }
+    return ($body.IndexOf($Text, [StringComparison]::OrdinalIgnoreCase) -ge 0)
 }
 
 function Find-RepoToolPage {
@@ -224,6 +263,8 @@ function Get-RepoPageStatus {
     #   current  page is up to date
     #   off      page has readme_sync: off
     #   namesake <Tools>/<name>/readme.md exists but names another repo (a fork?)
+    # NeedsLink is true when a current or stale page has no link to the repo's
+    # remote (Repo.WebUrl) in its body yet.
     # Returns $null when there is nothing to report: the feature is off, $Path is not
     # in a repo, the repo is (or holds) the vault, or the index lists it as not documented.
     param([string]$Vault, [string]$Path)
@@ -241,6 +282,7 @@ function Get-RepoPageStatus {
     $page = Find-RepoToolPage -ToolsFolder $tools -Repo $repo
     $state = 'missing'
     $updated = ''
+    $needsLink = $false
     if ($page) {
         $fm = Read-FrontMatter -Path $page
         $updated = [string]$fm['updated']
@@ -252,6 +294,9 @@ function Get-RepoPageStatus {
         } else {
             $state = 'current'
         }
+        if ($state -ne 'off' -and $repo.WebUrl) {
+            $needsLink = -not (Test-NoteBodyHasText -Path $page -Text $repo.WebUrl)
+        }
     } else {
         $page = Join-Path (Join-Path $tools $repo.Name) 'readme.md'
         if (Test-Path -LiteralPath $page -PathType Leaf) { $state = 'namesake' }
@@ -261,6 +306,7 @@ function Get-RepoPageStatus {
         Repo    = $repo
         Page    = $page
         State   = $state
-        Updated = $updated
+        Updated   = $updated
+        NeedsLink = $needsLink
     }
 }

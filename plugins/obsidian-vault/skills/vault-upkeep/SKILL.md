@@ -34,6 +34,7 @@ The vault's location comes from the plugin settings and the SessionStart context
 | A repo gained a feature, release, or changed direction | That repo's tool note in `30-Resources/Tools/<repo>/readme.md`, and a Completed bullet in the daily note |
 | A new repo | A new tool note from the [tool note format](references/note-formats.md#tool-and-repo-notes) plus a line in `Code Projects Index.md` under the right theme |
 | A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
+| The user wants tag pages created, tags cleaned up, or tags shared with a team | Suggest `/obsidian-vault:groom-tags` (see [tags](references/tags.md#grooming)) |
 | Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
 
 Log at natural milestones (a commit, a finished feature, a decision, the end of the session), not after every edit. If several bullets would say the same thing, write one. When the session spans midnight, log to the note for the day the work happened.
@@ -54,5 +55,5 @@ For anything you are unsure about (which project, which tag, whether to log at a
 - [Vault layout](references/vault-layout.md): folders and what lives where
 - [Daily notes](references/daily-notes.md): format, placement, examples
 - [Note formats](references/note-formats.md): project hub, tool and repo notes, device notes, tag pages
-- [Tags](references/tags.md): facets, registry, proposing a tag
+- [Tags](references/tags.md): facets, registry, proposing a tag, grooming
 - [Tasks](references/tasks.md): Task Board statuses, dates, recurrence, `#waiting`

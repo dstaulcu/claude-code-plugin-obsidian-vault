@@ -48,6 +48,7 @@ try {
     Check 'session-start names the vault' ($ctx -like "*$vault*")
     Check 'session-start names today''s note' ($ctx -like ('*' + (Get-Date -Format 'yyyy-MM-dd') + '.md*'))
     Check 'session-start gives the ISO week link' ($ctx -match '\[\[\d{4}-W\d{2}\]\]')
+    Check 'session-start names the tag review folder' ($ctx -like '*Tag reviews go in: 00-Inbox/Tag Reviews*')
 
     # Stop: small work, no nudge
     $t1 = New-Transcript 's1'

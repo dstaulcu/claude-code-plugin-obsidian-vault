@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
-  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, and nudges each session to log its work in today's daily note.",
-  "version": "0.1.1",
+  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, and grooms your tags against your tag registry.",
+  "version": "0.2.0",
   "author": {
     "name": "dstaulcu"
   },
@@ -34,6 +34,27 @@
       "description": "Folder inside the vault where a session writes a proposed tag page, as <folder>/<facet>/<name>.md with status: proposed.",
       "required": false,
       "default": "Tags/example-org/example-component"
+    },
+    "tag_review_folder": {
+      "type": "string",
+      "title": "Folder for tag reviews",
+      "description": "Folder inside the vault where /obsidian-vault:groom-tags writes its dated review notes.",
+      "required": false,
+      "default": "00-Inbox/Tag Reviews"
+    },
+    "tag_registry": {
+      "type": "string",
+      "title": "Tag registry",
+      "description": "Registry repo URL (https), registry.json URL, or local folder holding registry.json. Leave empty to use the Tag Registry Client plugin's own settings.",
+      "required": false,
+      "default": ""
+    },
+    "tag_registry_clone": {
+      "type": "string",
+      "title": "Registry clone for proposals",
+      "description": "Local git clone of the tag registry. Tag grooming writes team proposals into it for you to review before anything is committed or pushed. Empty turns proposals off.",
+      "required": false,
+      "default": ""
     },
     "end_of_session_nudge": {
       "type": "boolean",

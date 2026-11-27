@@ -80,3 +80,187 @@ function Write-DebugLog {
         Add-Content -LiteralPath $log -Value ('{0:s} {1}' -f (Get-Date), $Message)
     } catch { }
 }
+
+# ---- Repo pages in the vault's Tools folder -------------------------------
+
+function Get-ToolsFolder {
+    param([string]$Vault)
+    $folder = Get-PluginOption -Key 'tools_folder' -Default '30-Resources/Tools'
+    return (Join-Path $Vault $folder)
+}
+
+function ConvertTo-RepoKey {
+    # Normalizes a git remote (https, ssh or scp-style) or a repo: frontmatter value
+    # to "host/owner/name" in lower case, without credentials, port or .git.
+    param([string]$Url)
+    if (-not $Url) { return '' }
+    $u = $Url.Trim()
+    if ($u -match '^[^@/:]+@([^:/]+):(.+)$') {
+        $u = $Matches[1] + '/' + $Matches[2]               # git@host:owner/name
+    } else {
+        $u = $u -replace '^[A-Za-z][A-Za-z0-9+.-]*://', ''  # scheme
+        $u = $u -replace '^[^@/]+@', ''                     # user info (never printed)
+    }
+    $u = $u -replace '^([^/]+):\d+/', '$1/'                 # port
+    $u = $u.TrimEnd('/')
+    if ($u.ToLowerInvariant().EndsWith('.git')) { $u = $u.Substring(0, $u.Length - 4) }
+    return $u.ToLowerInvariant()
+}
+
+function Test-RepoKeyMatch {
+    # True when two repo keys name the same repo; "owner/name" matches "host/owner/name".
+    param([string]$A, [string]$B)
+    if (-not $A -or -not $B) { return $false }
+    if ($A -eq $B) { return $true }
+    if ($B.Contains('/') -and $A.EndsWith('/' + $B)) { return $true }
+    if ($A.Contains('/') -and $B.EndsWith('/' + $A)) { return $true }
+    return $false
+}
+
+function Invoke-Git {
+    # Runs git in a folder; returns trimmed output, or $null on any failure.
+    param([string]$Dir, [string[]]$GitArgs)
+    $ErrorActionPreference = 'Continue'
+    try {
+        $out = & git -C $Dir @GitArgs 2>$null
+        if ($LASTEXITCODE -ne 0) { return $null }
+        return ((@($out) -join "`n").Trim())
+    } catch {
+        return $null
+    }
+}
+
+function Get-GitRepoInfo {
+    # Describes the git repo that holds $Path, or returns $null when it is not in one.
+    param([string]$Path)
+    if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Container)) { return $null }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $null }
+    $top = Invoke-Git -Dir $Path -GitArgs @('rev-parse', '--show-toplevel')
+    if (-not $top) { return $null }
+
+    $key = ConvertTo-RepoKey (Invoke-Git -Dir $top -GitArgs @('remote', 'get-url', 'origin'))
+    $parts = @($key -split '/' | Where-Object { $_ })
+    if ($parts.Count -ge 1) { $name = $parts[-1] } else { $name = Split-Path -Leaf $top }
+    if ($parts.Count -ge 3) { $slug = ($parts[1..($parts.Count - 1)]) -join '/' } else { $slug = $name }
+    $name = $name -replace '[^A-Za-z0-9._-]', '-'
+
+    $readme = Get-ChildItem -LiteralPath $top -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^readme(\.(md|markdown|txt|rst))?$' } |
+        Sort-Object { if ($_.Extension -eq '.md') { 0 } else { 1 } } |
+        Select-Object -First 1
+    $readmeName = ''
+    $readmeDate = ''
+    if ($readme) {
+        $readmeName = $readme.Name
+        $d = Invoke-Git -Dir $top -GitArgs @('log', '-1', '--format=%cs', '--', $readme.Name)
+        if ($d -match '^\d{4}-\d{2}-\d{2}$') { $readmeDate = $d }
+    }
+
+    return [pscustomobject]@{
+        Top        = $top
+        Key        = $key
+        Name       = $name
+        Slug       = $slug
+        Readme     = $readmeName
+        ReadmeDate = $readmeDate
+    }
+}
+
+function Read-FrontMatter {
+    # Simple "key: value" lines of a note's YAML frontmatter (list items are skipped).
+    param([string]$Path)
+    $result = @{}
+    try { $lines = @(Get-Content -LiteralPath $Path -TotalCount 40 -Encoding UTF8 -ErrorAction Stop) } catch { return $result }
+    if ($lines.Count -eq 0 -or $lines[0].Trim().TrimStart([char]0xFEFF) -ne '---') { return $result }
+    for ($i = 1; $i -lt $lines.Count; $i++) {
+        $l = [string]$lines[$i]
+        if ($l.Trim() -eq '---') { break }
+        if ($l -match '^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$') {
+            $result[$Matches[1].ToLowerInvariant()] = $Matches[2].Trim().Trim('"', "'")
+        }
+    }
+    return $result
+}
+
+function Test-RepoSkipped {
+    # True when the Code Projects Index lists the repo under "## Not documented".
+    param([string]$ToolsFolder, [string]$Name)
+    $index = Join-Path $ToolsFolder 'Code Projects Index.md'
+    if (-not (Test-Path -LiteralPath $index -PathType Leaf)) { return $false }
+    try { $text = Get-Content -LiteralPath $index -Raw -Encoding UTF8 -ErrorAction Stop } catch { return $false }
+    $m = [regex]::Match($text, '(?ims)^##\s+Not documented\s*$(.*?)(?=^##\s|\z)')
+    if (-not $m.Success) { return $false }
+    return ($m.Groups[1].Value.IndexOf('`' + $Name + '`', [StringComparison]::OrdinalIgnoreCase) -ge 0)
+}
+
+function Find-RepoToolPage {
+    # Finds the Tools page for a repo: a note whose repo: frontmatter names the same
+    # remote, else <Tools>/<name>/readme.md when it names no other repo. $null if none.
+    param([string]$ToolsFolder, $Repo)
+    if (-not (Test-Path -LiteralPath $ToolsFolder -PathType Container)) { return $null }
+    $direct = Join-Path (Join-Path $ToolsFolder $Repo.Name) 'readme.md'
+    $notes = @(Get-ChildItem -LiteralPath $ToolsFolder -Recurse -Depth 1 -File -Filter '*.md' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch '\(previous' } | ForEach-Object { $_.FullName })
+    $directKey = ConvertTo-ComparablePath $direct
+    $ordered = @($notes | Where-Object { (ConvertTo-ComparablePath $_) -eq $directKey }) + @($notes | Where-Object { (ConvertTo-ComparablePath $_) -ne $directKey })
+
+    if ($Repo.Key) {
+        foreach ($note in $ordered) {
+            $fm = Read-FrontMatter -Path $note
+            if (Test-RepoKeyMatch (ConvertTo-RepoKey ([string]$fm['repo'])) $Repo.Key) { return $note }
+        }
+    }
+    if (Test-Path -LiteralPath $direct -PathType Leaf) {
+        $fm = Read-FrontMatter -Path $direct
+        if (-not $fm['repo'] -or -not $Repo.Key) { return $direct }
+    }
+    return $null
+}
+
+function Get-RepoPageStatus {
+    # The Tools page state for the git repo holding $Path:
+    #   missing  no page yet
+    #   stale    the README changed after the page's updated: date
+    #   current  page is up to date
+    #   off      page has readme_sync: off
+    #   namesake <Tools>/<name>/readme.md exists but names another repo (a fork?)
+    # Returns $null when there is nothing to report: the feature is off, $Path is not
+    # in a repo, the repo is (or holds) the vault, or the index lists it as not documented.
+    param([string]$Vault, [string]$Path)
+    if (-not (Test-PluginFlag -Key 'repo_tool_pages' -Default $true)) { return $null }
+    $repo = Get-GitRepoInfo -Path $Path
+    if (-not $repo) { return $null }
+
+    $topKey = ConvertTo-ComparablePath $repo.Top
+    $vaultKey = ConvertTo-ComparablePath $Vault
+    if ($topKey -eq $vaultKey -or $topKey.StartsWith($vaultKey + '\') -or $vaultKey.StartsWith($topKey + '\')) { return $null }
+
+    $tools = Get-ToolsFolder -Vault $Vault
+    if (Test-RepoSkipped -ToolsFolder $tools -Name $repo.Name) { return $null }
+
+    $page = Find-RepoToolPage -ToolsFolder $tools -Repo $repo
+    $state = 'missing'
+    $updated = ''
+    if ($page) {
+        $fm = Read-FrontMatter -Path $page
+        $updated = [string]$fm['updated']
+        $sync = ([string]$fm['readme_sync']).ToLowerInvariant()
+        if (@('off', 'false', 'no') -contains $sync) {
+            $state = 'off'
+        } elseif ($repo.ReadmeDate -and ($updated -notmatch '^\d{4}-\d{2}-\d{2}' -or $repo.ReadmeDate -gt $updated.Substring(0, 10))) {
+            $state = 'stale'
+        } else {
+            $state = 'current'
+        }
+    } else {
+        $page = Join-Path (Join-Path $tools $repo.Name) 'readme.md'
+        if (Test-Path -LiteralPath $page -PathType Leaf) { $state = 'namesake' }
+    }
+
+    return [pscustomobject]@{
+        Repo    = $repo
+        Page    = $page
+        State   = $state
+        Updated = $updated
+    }
+}

@@ -1,5 +1,5 @@
 {
-  "description": "Gives each session the vault's location and today's daily note, and nudges Claude to log unlogged work before it stops.",
+  "description": "Gives each session the vault's location, today's daily note and its git repo's Tools page, and nudges Claude to log unlogged work and keep that page current before it stops.",
   "hooks": {
     "SessionStart": [
       {

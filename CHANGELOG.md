@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Added `/obsidian-vault:setup-vault`: creates a new Obsidian vault for someone who doesn't have one, with the layout the plugin expects: PARA folders, the daily notes folder and a Daily template in the plugin's format, the Tools folder with an empty Code Projects Index, `Tags/_local` with a folder per facet, Project and Tool templates, a `Start Here` note, and Obsidian's daily note and template settings. Claude confirms the folder first, and it only ever writes to a folder that doesn't exist or is empty, never inside another vault, never overwriting a file.
+- The SessionStart hook points the session at `/obsidian-vault:setup-vault` when there's no vault: once after install when `vault_path` is empty, and every session when `vault_path` names a missing or empty folder.
+- An empty `vault_path` folder now counts as no vault, so the Stop hook no longer asks a session to log work into it (which would have blocked setting up a vault there).
+
 ## 0.5.0
 
 - Added `/obsidian-vault:groom-backlog`: grooms the open to-dos that Task Board shows. It writes a dated review note (`Backlog Groom YYYY-MM-DD.md`, in `00-Inbox` by default) with a checkbox per suggestion: to-dos that look done (ticked in another note), repeated in more than one note, or overdue; bare to-dos with no link or facet tag, with Claude drafting the `[[link]]` and tags for each; checklists of steps in reference notes; and old ` (1)` / ` (previous)` copies that make to-dos show twice. `/obsidian-vault:groom-backlog apply` does only the ticked lines, after a dry run.

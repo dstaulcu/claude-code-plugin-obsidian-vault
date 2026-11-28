@@ -1,5 +1,7 @@
 # SessionStart hook: tell the session where the vault and today's daily note are.
-# Prints nothing (and changes nothing) when vault_path is not set.
+# With no vault to work with, points the session at /obsidian-vault:setup-vault instead:
+# every session when vault_path names a missing or empty folder, and only once (per
+# install) when vault_path is empty, since an empty setting also means "hooks off".
 # Windows PowerShell 5.1 compatible, ASCII-only.
 
 $ErrorActionPreference = 'Stop'
@@ -8,7 +10,52 @@ try {
     $hook = Read-HookInput
 
     $vault = Get-VaultRoot
-    if (-not $vault) { exit 0 }
+    if (-not $vault) {
+        $setup = Get-VaultSetupState
+        if (-not $setup) { exit 0 }
+        $daily = Get-PluginOption -Key 'daily_notes_folder' -Default 'Daily Notes'
+        $tools = Get-PluginOption -Key 'tools_folder' -Default '30-Resources/Tools'
+        $tags = Get-PluginOption -Key 'proposed_tags_folder' -Default 'Tags/_local'
+        $options = "Setup options: --daily-folder ""$daily"" --tools-folder ""$tools"" --proposed-tags-folder ""$tags"""
+        $how = 'Mention it once in this session, in one line and without interrupting the user''s task (in your first reply if they ask about Obsidian, notes or to-dos, otherwise when you finish their first request)'
+        $msg = $null
+        switch ($setup.State) {
+            'unset' {
+                $marker = Join-Path (Split-Path (Get-StateFolder) -Parent) 'setup-hint-shown'
+                if (-not (Test-Path -LiteralPath $marker)) {
+                    New-Item -ItemType File -Path $marker -Force | Out-Null
+                    $msg = @(
+                        'The obsidian-vault plugin is installed, but its vault_path setting is empty, so its hooks are off. This note is shown only once.',
+                        "$how`: they can point the plugin at their Obsidian vault in /plugin (pick obsidian-vault, set the vault folder), or, if they have no vault yet, run /obsidian-vault:setup-vault to create one.",
+                        $options
+                    )
+                }
+            }
+            'missing' {
+                $msg = @(
+                    "The obsidian-vault plugin's vault_path is set to $($setup.Path), but there is no folder there, so the plugin's hooks are off.",
+                    "$how`: they can fix the vault folder in /plugin (pick obsidian-vault), or run /obsidian-vault:setup-vault to create a new vault at that path.",
+                    $options
+                )
+            }
+            'empty' {
+                $msg = @(
+                    "The obsidian-vault plugin's vault_path is set to $($setup.Path), which is an empty folder, so the plugin's hooks are off.",
+                    "$how`: they can run /obsidian-vault:setup-vault to set up a vault in that folder, or point the plugin at their existing vault in /plugin (pick obsidian-vault).",
+                    $options
+                )
+            }
+        }
+        if ($msg) {
+            Write-HookJson @{
+                hookSpecificOutput = @{
+                    hookEventName     = 'SessionStart'
+                    additionalContext = ($msg -join "`n")
+                }
+            }
+        }
+        exit 0
+    }
 
     $now = Get-Date
     $dailyFolder = Get-DailyNotesFolder -Vault $vault

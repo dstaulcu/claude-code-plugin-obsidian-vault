@@ -1,6 +1,6 @@
 # Vault layout
 
-A PARA-style vault. Folder names below are the defaults; the daily notes folder can be changed in the plugin settings (`daily_notes_folder`).
+A PARA-style vault. Folder names below are the defaults; the daily notes folder can be changed in the plugin settings (`daily_notes_folder`). `/obsidian-vault:setup-vault` creates a new vault with this layout (without the example subfolders under `20-Areas`) plus a `Start Here.md` note at the top.
 
 ```
 <vault>/

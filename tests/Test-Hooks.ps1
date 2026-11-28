@@ -198,9 +198,34 @@ try {
         Check 'outside a repo: no repo line' ($ctx -notlike '*Git repo for this session*')
     }
 
-    # No vault configured: both hooks silent
+    # vault_path names a missing folder: point at setup-vault every session, stop silent
+    $missing = Join-Path $root 'No Vault Here'
+    $env:CLAUDE_PLUGIN_OPTION_VAULT_PATH = $missing
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 's12'; hook_event_name = 'SessionStart'; source = 'startup' }
+    $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
+    Check 'missing vault folder points at setup-vault' ($ctx -like '*/obsidian-vault:setup-vault*' -and $ctx.Contains($missing))
+    Check 'missing vault folder gives setup options' ($ctx -like '*Setup options: --daily-folder "Daily Notes"*')
+    Check 'missing vault folder: no daily note line' ($ctx -notlike '*Today''s daily note*')
+    Check 'missing vault folder: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's12'; transcript_path = $t1; stop_hook_active = $false }) -eq '')
+
+    # vault_path names an empty folder: point at setup-vault, and never nudge a write into it
+    $emptyVault = Join-Path $root 'Empty Vault'
+    New-Item -ItemType Directory -Path $emptyVault -Force | Out-Null
+    $env:CLAUDE_PLUGIN_OPTION_VAULT_PATH = $emptyVault
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 's13'; hook_event_name = 'SessionStart'; source = 'startup' }
+    $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
+    Check 'empty vault folder points at setup-vault' ($ctx -like '*empty folder*/obsidian-vault:setup-vault*')
+    $t13 = New-Transcript 's13'
+    Add-ToolUse $t13 'Bash' @{ command = 'git commit -m "x"' }
+    Add-ToolUse $t13 'Write' @{ file_path = 'C:/code/demo/d.ps1'; content = 'x' }
+    Check 'empty vault folder: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's13'; transcript_path = $t13; stop_hook_active = $false }) -eq '')
+    Check 'empty vault folder is left empty' (@(Get-ChildItem -LiteralPath $emptyVault -Force).Count -eq 0)
+
+    # No vault configured: a one-time pointer at setup-vault, then both hooks silent
     $env:CLAUDE_PLUGIN_OPTION_VAULT_PATH = ''
-    Check 'no vault: session-start silent' ((Invoke-Hook 'session-start.ps1' @{ session_id = 's5' }) -eq '')
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 's5'; hook_event_name = 'SessionStart'; source = 'startup' }
+    Check 'no vault: first session points at setup-vault once' ($out -ne '' -and ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext -like '*vault_path setting is empty*/obsidian-vault:setup-vault*')
+    Check 'no vault: later sessions silent' ((Invoke-Hook 'session-start.ps1' @{ session_id = 's5b' }) -eq '')
     Check 'no vault: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's5'; transcript_path = $t1; stop_hook_active = $false }) -eq '')
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

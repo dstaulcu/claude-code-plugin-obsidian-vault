@@ -9,7 +9,7 @@ argument-hint: "[what to log or update]"
 
 The vault is the user's visual control plane: daily notes show what happened, project hub notes hold project plans and their to-dos, and the Task Board plugin turns every `- [ ]` line in the vault into a Kanban card. Sessions contribute so the user never has to retype what Claude Code already did.
 
-The vault's location comes from the plugin settings and the SessionStart context ("Vault: ..."). If neither gives a path, ask the user once for it and suggest they set `vault_path` in the plugin's settings (`/plugin`, then configure obsidian-vault).
+The vault's location comes from the plugin settings and the SessionStart context ("Vault: ..."). If neither gives a path, ask the user once where their vault is and suggest they set `vault_path` in the plugin's settings (`/plugin`, then configure obsidian-vault). If they have no vault yet, or the SessionStart context says the vault folder is missing or empty, offer `/obsidian-vault:setup-vault`, which creates one with this layout (see [setting up a vault](#setting-up-a-vault)).
 
 ## Ground rules
 
@@ -51,6 +51,10 @@ Log at natural milestones (a commit, a finished feature, a decision, the end of 
 6. Update tool or project notes if the work changed them, then mention in one line what you logged.
 
 For anything you are unsure about (which project, which tag, whether to log at all), prefer asking in one short question over guessing, and prefer not logging over logging noise.
+
+## Setting up a vault
+
+`/obsidian-vault:setup-vault` (the `setup-vault` skill) creates a new vault with the layout in [vault layout](references/vault-layout.md): the PARA folders, the daily notes folder and its template, the Tools folder with an empty Code Projects Index, the proposed tags folder, a `Start Here` note, and Obsidian's daily note and template settings. It confirms the folder with the user first and only writes to a folder that doesn't exist or is empty. Offer it when the user has no vault; when they say yes, load that skill and follow it. Never create vault folders by hand.
 
 ## References
 

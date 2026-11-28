@@ -2,7 +2,7 @@
 
 A Claude Code plugin that teaches every session how your Obsidian vault is organized and how you like it kept, so the work a session does ends up in your daily note, your to-dos land in the right notes, and every git repo you work in has a current page in your Tools folder, without you retyping anything.
 
-It is built for a PARA-style vault with daily notes, project hub notes, a tool note per code repo, a shared tag registry (facet tags such as `area/`, `project/`, `tool/`) and the Task Board plugin. Install it once at user scope and it works in every project.
+It is built for a PARA-style vault with daily notes, project hub notes, a tool note per code repo, a shared tag registry (facet tags such as `area/`, `project/`, `tool/`) and the Task Board plugin. Install it once at user scope and it works in every project. No vault yet? [`/obsidian-vault:setup-vault`](#no-vault-yet) creates one with that layout.
 
 ## What's inside
 
@@ -15,13 +15,16 @@ plugins/obsidian-vault/
   skills/log-session/SKILL.md            /obsidian-vault:log-session, log this session on demand
   skills/groom-tags/SKILL.md             /obsidian-vault:groom-tags, reconcile your tags with tag pages and the registry
   skills/groom-backlog/SKILL.md          /obsidian-vault:groom-backlog, clean up the to-dos on your Task Board
+  skills/setup-vault/SKILL.md            /obsidian-vault:setup-vault, create a new vault with this layout
   scripts/tag-groom.mjs                  the tag grooming script (Node.js 18+, no dependencies)
   scripts/backlog-groom.mjs              the backlog grooming script (Node.js 18+, uses tag-groom.mjs)
+  scripts/vault-setup.mjs                the vault setup script (Node.js 18+, uses tag-groom.mjs)
   hooks/hooks.json                       SessionStart and Stop hooks
   hooks/scripts/*.ps1                    the hook scripts (Windows PowerShell 5.1)
 tests/Test-Hooks.ps1                     self-test for the hooks
 tests/tag-groom.test.mjs                 tests for the tag grooming script (node --test)
 tests/backlog-groom.test.mjs             tests for the backlog grooming script (node --test)
+tests/vault-setup.test.mjs               tests for the vault setup script (node --test)
 scripts/validate.ps1, validate.sh        claude plugin validate --strict
 ```
 
@@ -29,7 +32,8 @@ scripts/validate.ps1, validate.sh        claude plugin validate --strict
 - **`/obsidian-vault:log-session`.** Run it to log the current session right away. With no arguments it skips a session that did nothing worth logging. Any argument logs the session regardless and is used as its gist, for example `/obsidian-vault:log-session tried the new vault plugin` or `/obsidian-vault:log-session log this anyway`.
 - **`/obsidian-vault:groom-tags`.** Tag reconciliation with a review step. See [Tag grooming](#tag-grooming).
 - **`/obsidian-vault:groom-backlog`.** To-do clean-up with a review step. See [Backlog grooming](#backlog-grooming).
-- **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. When the session runs in a git repo, it also names the repo's Tools page and says whether it is missing or out of date (see below). It prints nothing when no vault is set.
+- **`/obsidian-vault:setup-vault`.** Creates a new vault with the layout the plugin expects, for someone who doesn't have one. See [No vault yet?](#no-vault-yet).
+- **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. When the session runs in a git repo, it also names the repo's Tools page and says whether it is missing or out of date (see below). When there is no vault to work with, it points the session at `/obsidian-vault:setup-vault` instead (see [No vault yet?](#no-vault-yet)).
 - **Stop hook (the nudge).** When a session has edited files outside the vault or made commits, and nothing has been written to a daily note since, Claude is asked once to log the work before it stops. It stays quiet for small changes (under 3 points: an edit is 1, a commit is 3), never fires twice in a row, waits 90 minutes before asking again in the same session, and can be switched off. If the work isn't worth logging, Claude just finishes. The same hook asks once per session about the repo's Tools page (see below).
 - **Repo pages.** Every git repo your sessions work in gets a README-style page in the vault's Tools folder (`30-Resources/Tools/<repo>/readme.md`): what it is, what it does, how to install and use it, where it lives, plus your own ideas and history. The hooks find the page by its `repo:` frontmatter (or the folder name), and the session creates it from the repo's README if it is missing, or refreshes its summary if the README changed after the page's `updated:` date, adding a dated `## Log` line when something meaningful changed. Your own sections are never rewritten. It happens once per session, and you can opt out per repo or entirely (see [Repo pages](#repo-pages)).
 
@@ -57,7 +61,7 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 
 | Setting | Default | What it does |
 |---|---|---|
-| `vault_path` | empty | Full path to the vault folder (the one holding `.obsidian`). Empty turns both hooks off; the skills still work if you tell Claude where the vault is. |
+| `vault_path` | empty | Full path to the vault folder (the one holding `.obsidian`). Empty turns both hooks off (after a one-time pointer to `/obsidian-vault:setup-vault`); the skills still work if you tell Claude where the vault is. |
 | `daily_notes_folder` | `Daily Notes` | Folder in the vault for `YYYY-MM-DD.md` notes. |
 | `proposed_tags_folder` | `Tags/_local` | Where a session or tag grooming writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`, `owner: local`). Kept apart from the folders Tag Registry Client imports into. |
 | `tools_folder` | `30-Resources/Tools` | Folder in the vault with one page per repo and `Code Projects Index.md`. |
@@ -68,14 +72,14 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 | `end_of_session_nudge` | on | The Stop hook's nudge to log unlogged work. |
 | `repo_tool_pages` | on | Report the session's git repo and its Tools page, and ask once per session to create or refresh it. |
 
-To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
+To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
 
 To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault-tools`.
 
 ## Requirements
 
 - Claude Code with plugin `userConfig` support (2.1.x).
-- Node.js 18 or later on `PATH` for `/obsidian-vault:groom-tags` and `/obsidian-vault:groom-backlog` (nothing else needs it).
+- Node.js 18 or later on `PATH` for `/obsidian-vault:groom-tags`, `/obsidian-vault:groom-backlog` and `/obsidian-vault:setup-vault` (nothing else needs it).
 - Windows with Windows PowerShell 5.1 (`powershell.exe`) for the hooks. The hooks run it directly, so Git Bash is not needed. On macOS or Linux the skills work, but the hooks need porting.
 - The vault as plain files on disk (a Google Drive, OneDrive or Obsidian Sync folder is fine).
 
@@ -83,11 +87,37 @@ To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Hooks.ps1   # hook self-test in a throwaway vault under %TEMP%
-node --test tests\tag-groom.test.mjs tests\backlog-groom.test.mjs          # grooming script tests in a throwaway vault
+node --test tests\tag-groom.test.mjs tests\backlog-groom.test.mjs tests\vault-setup.test.mjs   # script tests in a throwaway vault
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\validate.ps1   # claude plugin validate --strict
 ```
 
 Set `OBSIDIAN_VAULT_PLUGIN_DEBUG=1` to have the Stop hook write a one-line decision log to its data folder (`~\.claude\plugins\data\...\debug.log`).
+
+## No vault yet?
+
+`/obsidian-vault:setup-vault` creates a new Obsidian vault laid out the way the plugin expects, so a teammate without a vault can start in one command.
+
+1. Run `/obsidian-vault:setup-vault`, optionally with a folder (`/obsidian-vault:setup-vault C:\Users\me\Documents\Obsidian\Work`). Without one, Claude suggests `Documents\Obsidian\<name>` and asks what to call the vault.
+2. Claude checks the folder and shows you what it will create there. Nothing is written until you say yes.
+3. It creates:
+
+| What | Where |
+|---|---|
+| PARA folders | `00-Inbox`, `10-Projects`, `20-Areas`, `30-Resources` (with `Prompts`), `40-Archive` |
+| Daily notes | the `daily_notes_folder` (`Daily Notes`), and `Templates/Daily.md` in the plugin's daily note format |
+| Repo pages | the `tools_folder` (`30-Resources/Tools`) with an empty `Code Projects Index.md` |
+| Tags | `Tags/` and the `proposed_tags_folder` (`Tags/_local`) with a folder per facet (`area`, `with`, `objective`, `project`, `technique`, `tool`) |
+| Templates | `Templates/Project.md` and `Templates/Tool.md` in the plugin's note formats |
+| Obsidian settings | `.obsidian/daily-notes.json` (daily notes folder, `YYYY-MM-DD`, the Daily template), `templates.json` (the `Templates` folder) and `app.json` (new notes go in `00-Inbox`) |
+| A guide | `Start Here.md`: the folders, the tag facets and the next steps |
+
+4. Open the folder in Obsidian (**Open folder as vault**), set `vault_path` to it in `/plugin`, and start a new session. For the Kanban view, install the Task Board and Tasks community plugins in Obsidian.
+
+It only ever writes to a folder that doesn't exist yet or is completely empty (hidden files count), never inside another vault, and never overwrites a file. Nothing personal goes in: no daily note, projects or tags of your own.
+
+When `vault_path` is empty, the SessionStart hook mentions `/obsidian-vault:setup-vault` once, on the first session after you install the plugin, and then stays silent. When `vault_path` names a folder that doesn't exist or is empty, it mentions it every session until there's a vault there, and the Stop hook stays quiet, so no session writes a daily note into that folder first.
+
+The script can also be run on its own: `node plugins/obsidian-vault/scripts/vault-setup.mjs check --path "<folder>"`, then `create --path "<folder>" --dry-run`, then `create --path "<folder>"`.
 
 ## Repo pages
 

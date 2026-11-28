@@ -20,12 +20,29 @@ function Test-PluginFlag {
 }
 
 function Get-VaultRoot {
-    # Returns the vault folder, or $null when it is not set or does not exist.
+    # Returns the vault folder, or $null when it is not set, does not exist, or is empty
+    # (an empty folder is waiting for /obsidian-vault:setup-vault, so nothing is written there).
     $vault = Get-PluginOption -Key 'vault_path'
     if ($vault -eq '') { return $null }
     $vault = [Environment]::ExpandEnvironmentVariables($vault)
     if (-not (Test-Path -LiteralPath $vault -PathType Container)) { return $null }
+    if (-not (Get-ChildItem -LiteralPath $vault -Force -ErrorAction SilentlyContinue | Select-Object -First 1)) { return $null }
     return (Resolve-Path -LiteralPath $vault).ProviderPath.TrimEnd('\', '/')
+}
+
+function Get-VaultSetupState {
+    # Why the plugin has no vault to work with, for pointing at /obsidian-vault:setup-vault:
+    #   unset    vault_path is empty
+    #   missing  vault_path names no folder
+    #   empty    vault_path names a folder with nothing in it (hidden files count)
+    # Returns $null when vault_path names a folder with content (a vault).
+    $vault = Get-PluginOption -Key 'vault_path'
+    if ($vault -eq '') { return [pscustomobject]@{ State = 'unset'; Path = '' } }
+    $vault = [Environment]::ExpandEnvironmentVariables($vault)
+    if (-not (Test-Path -LiteralPath $vault -PathType Container)) { return [pscustomobject]@{ State = 'missing'; Path = $vault } }
+    $any = Get-ChildItem -LiteralPath $vault -Force -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $any) { return [pscustomobject]@{ State = 'empty'; Path = $vault } }
+    return $null
 }
 
 function Resolve-VaultFolder {

@@ -259,7 +259,7 @@ export function loadPluginList(file) {
     const repos = {}
     for (const s of PLUGIN_SOURCES) if (x.repos && x.repos[s]) repos[s] = repoUrl(x.repos[s], `${where} (${x.id}), repos.${s}`)
     const clean = (v) => String(v ?? '').replace(/[|\r\n]+/g, ' ').trim()
-    return { id: x.id, name: clean(x.name) || x.id, why: clean(x.why), version: String(x.version), tag, repos }
+    return { id: x.id, name: clean(x.name) || x.id, why: clean(x.why), version: String(x.version), tag, repos, pluginBrowser: x.pluginBrowser !== false }
   })
   const sources = { public: 'public GitHub (github.com)', internal: 'your internal GitHub', ...(data.sources || {}) }
   return { file: p, placeholderHost: String(data.placeholderHost || '').toLowerCase(), sources, plugins }
@@ -278,6 +278,16 @@ export function sourceProblem(list, plugin, source) {
 /** Opens the plugin's page in Obsidian's community plugin browser (needs the internet). */
 export const pluginPageLink = (id) => `obsidian://show-plugin?id=${encodeURIComponent(id)}`
 
+/**
+ * Where a plugin's Start Here link goes. A plugin in Obsidian's community list opens in the plugin browser.
+ * One marked "pluginBrowser": false isn't there, so its link opens its pinned release page on public GitHub instead.
+ */
+export function pluginLink(plugin) {
+  if (plugin.pluginBrowser !== false) return pluginPageLink(plugin.id)
+  const repo = String(plugin.repos?.public || '').replace(/\/+$/, '')
+  return `${repo}/releases/tag/${encodeURIComponent(plugin.tag || plugin.version)}`
+}
+
 /** The recommended plugins, with where each would come from and whether it can be installed from there. */
 export function listPlugins(file, source = 'public') {
   if (!PLUGIN_SOURCES.includes(source)) throw new Error(`The plugin source must be public or internal, not "${source}".`)
@@ -288,7 +298,7 @@ export function listPlugins(file, source = 'public') {
     sourceLabel: list.sources[source],
     plugins: list.plugins.map((p) => {
       const problem = sourceProblem(list, p, source)
-      return { id: p.id, name: p.name, why: p.why, version: p.version, repo: p.repos[source] || '', ready: !problem, problem, link: pluginPageLink(p.id) }
+      return { id: p.id, name: p.name, why: p.why, version: p.version, repo: p.repos[source] || '', ready: !problem, problem, link: pluginLink(p), inPluginBrowser: p.pluginBrowser !== false }
     }),
   }
 }
@@ -432,7 +442,7 @@ Repos listed here, each as its name in backticks, never get a page.
 function pluginSection(list, installs, source) {
   const done = new Set(installs.map((p) => p.id))
   const label = list.sources[source] || source
-  const rows = list.plugins.map((p) => `| [${p.name}](${pluginPageLink(p.id)}) | ${p.why || ' '} | ${done.has(p.id) ? `Installed, version ${p.version}, from ${label}` : 'Not installed'} |`)
+  const rows = list.plugins.map((p) => `| [${p.name}](${pluginLink(p)}) | ${p.why || ' '} | ${done.has(p.id) ? `Installed, version ${p.version}, from ${label}` : 'Not installed'} |`)
   const intro = installs.length
     ? `Setup installed ${installs.map((p) => p.name).join(' and ')} from ${label} and turned ${installs.length > 1 ? 'them' : 'it'} on. The first time you open this vault, Obsidian asks whether you trust its plugins: choose **Trust author and enable plugins** to use ${installs.length > 1 ? 'them' : 'it'}, or keep restricted mode and they stay off.`
     : 'These community plugins work well with this vault. None are installed yet.'
@@ -440,6 +450,10 @@ function pluginSection(list, installs, source) {
     source === 'internal'
       ? `The links open each plugin's page in Obsidian's plugin browser, which needs the internet, so on your internal network they won't open. To add one there, copy its release files (manifest.json, main.js and styles.css if it has one) from your internal GitHub into .obsidian/plugins/<id>/, then turn it on in Settings, Community plugins.`
       : `To install one, click its name: Obsidian opens its page in the plugin browser, where you choose Install and then Enable. The links need the internet.`
+  const unlisted = list.plugins.filter((p) => p.pluginBrowser === false && !done.has(p.id))
+  const manual = unlisted.length
+    ? `\n\n${unlisted.map((p) => p.name).join(' and ')} ${unlisted.length > 1 ? "aren't" : "isn't"} in Obsidian's plugin browser, so ${unlisted.length > 1 ? 'their links open their' : 'its link opens its'} release page on GitHub instead. To add ${unlisted.length > 1 ? 'one' : 'it'}, download manifest.json, main.js and styles.css from that page into .obsidian/plugins/<id>/, then turn it on in Settings, Community plugins.`
+    : ''
   return `## Community plugins
 
 ${intro}
@@ -448,7 +462,7 @@ ${intro}
 |---|---|---|
 ${rows.join('\n')}
 
-${how}
+${how}${source === 'internal' ? '' : manual}
 `
 }
 

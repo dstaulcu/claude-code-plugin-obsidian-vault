@@ -4,7 +4,8 @@
     "Each plugin is pinned to one version. Setup downloads that version's release files (manifest.json, main.js, styles.css if the release has one) from <repo>/releases/download/<tag>/<file>, where tag defaults to the version.",
     "repos.public is the plugin's own GitHub repo. repos.internal is where the same releases live on an internal GitHub (GitHub Enterprise) for networks without the internet.",
     "The internal addresses below are placeholders on the host github.internal.example, and setup refuses to download from them. To use an internal mirror, copy this file somewhere outside the plugin folder (plugin updates replace this one), replace each repos.internal address with your mirror's repo address, and set the plugin's plugin_list setting to your copy.",
-    "To add a plugin: its id and repo are in https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json, and its version is the version in the manifest.json of its latest release."
+    "To add a plugin: its id and repo are in https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json, and its version is the version in the manifest.json of its latest release.",
+    "A plugin that isn't in Obsidian's community list can still be installed from its repo's releases. Mark it \"pluginBrowser\": false so its Start Here link opens its GitHub release page instead of Obsidian's plugin browser."
   ],
   "placeholderHost": "github.internal.example",
   "sources": {
@@ -30,6 +31,17 @@
       "repos": {
         "public": "https://github.com/glowingjade/obsidian-smart-composer",
         "internal": "https://github.internal.example/obsidian-plugins/obsidian-smart-composer"
+      }
+    },
+    {
+      "id": "tag-registry-client",
+      "name": "Tag Registry Client",
+      "why": "Imports a shared tag registry's core and team tags into the vault as tag notes (desktop only)",
+      "version": "0.1.2",
+      "pluginBrowser": false,
+      "repos": {
+        "public": "https://github.com/dstaulcu/obsidian-tag-registry-client",
+        "internal": "https://github.internal.example/obsidian-plugins/obsidian-tag-registry-client"
       }
     }
   ]

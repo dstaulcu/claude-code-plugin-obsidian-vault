@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2
+
+- The recommended plugin list adds Tag Registry Client (`tag-registry-client` 0.1.2, from [dstaulcu/obsidian-tag-registry-client](https://github.com/dstaulcu/obsidian-tag-registry-client)), which imports a shared tag registry's tags into the vault. Its internal address is a placeholder like the others.
+- Tag Registry Client isn't in Obsidian's community plugin list, so the list entry has a new optional field, `"pluginBrowser": false`. Start Here then links that plugin to its GitHub release page, with a line on adding it by hand, instead of to Obsidian's plugin browser. Setup installs it the same way as the others.
+
 ## 0.7.1
 
 - `backlog_review_folder` now defaults to `00-Inbox/Backlog Grooms`, next to `00-Inbox/Tag Reviews`, so both groom skills keep their review notes in a folder of their own. A setting you chose is unchanged. A groom waiting in `00-Inbox` from before can still be applied: `apply` looks there when the new folder has none.

@@ -205,6 +205,12 @@ try {
     $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
     Check 'missing vault folder points at setup-vault' ($ctx -like '*/obsidian-vault:setup-vault*' -and $ctx.Contains($missing))
     Check 'missing vault folder gives setup options' ($ctx -like '*Setup options: --daily-folder "Daily Notes"*')
+    Check 'no plugin_list: no --plugin-list option' ($ctx -notlike '*--plugin-list*')
+    $env:CLAUDE_PLUGIN_OPTION_PLUGIN_LIST = 'C:\Lists\my plugins.json'
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 's12b'; hook_event_name = 'SessionStart'; source = 'startup' }
+    $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
+    Check 'plugin_list is passed to setup' ($ctx -like '*--plugin-list "C:\Lists\my plugins.json"*')
+    Remove-Item Env:\CLAUDE_PLUGIN_OPTION_PLUGIN_LIST
     Check 'missing vault folder: no daily note line' ($ctx -notlike '*Today''s daily note*')
     Check 'missing vault folder: stop silent' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 's12'; transcript_path = $t1; stop_hook_active = $false }) -eq '')
 

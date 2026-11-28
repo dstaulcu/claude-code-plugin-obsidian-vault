@@ -57,7 +57,7 @@ test('create: the layout the plugin expects', async () => {
   const vault = path.join(root, 'Team Vault')
   const r = await vs.create(vault, { today: '2026-11-28' })
   assert.equal(r.vault, vault)
-  for (const f of ['00-Inbox', '10-Projects', '20-Areas', '30-Resources/Tools', '40-Archive', 'Daily Notes', 'Tags/_local/project', 'Tags/_local/tool', 'Templates']) {
+  for (const f of ['00-Inbox', '00-Inbox/Tag Reviews', '00-Inbox/Backlog Grooms', '10-Projects', '20-Areas', '30-Resources/Tools', '40-Archive', 'Daily Notes', 'Tags/_local/project', 'Tags/_local/tool', 'Templates']) {
     assert.ok(fs.statSync(path.join(vault, ...f.split('/'))).isDirectory(), f)
   }
   const daily = read(vault, 'Templates/Daily.md')
@@ -76,12 +76,28 @@ test('create: the layout the plugin expects', async () => {
 test('create: honors the folder settings, relative or full paths inside the vault', async () => {
   const root = tmp()
   const vault = path.join(root, 'V')
-  const r = await vs.create(vault, { dailyFolder: 'Journal/Days', toolsFolder: path.join(vault, 'Resources', 'Code'), proposedTagsFolder: 'Tags/mine' })
+  const r = await vs.create(vault, {
+    dailyFolder: 'Journal/Days',
+    toolsFolder: path.join(vault, 'Resources', 'Code'),
+    proposedTagsFolder: 'Tags/mine',
+    tagReviewFolder: 'Reviews/Tags',
+    backlogReviewFolder: '00-Inbox',
+  })
   assert.ok(exists(vault, 'Journal/Days'))
+  assert.ok(exists(vault, 'Reviews/Tags'))
+  assert.ok(!exists(vault, '00-Inbox/Backlog Grooms'))
+  assert.match(read(vault, 'Start Here.md'), /\| Reviews\/Tags \| Dated tag review notes/)
   assert.ok(exists(vault, 'Resources/Code/Code Projects Index.md'))
   assert.ok(exists(vault, 'Tags/mine/area'))
   assert.equal(JSON.parse(read(vault, '.obsidian/daily-notes.json')).folder, 'Journal/Days')
-  assert.deepEqual(r.settings, { vault_path: vault, daily_notes_folder: 'Journal/Days', tools_folder: 'Resources/Code', proposed_tags_folder: 'Tags/mine' })
+  assert.deepEqual(r.settings, {
+    vault_path: vault,
+    daily_notes_folder: 'Journal/Days',
+    tools_folder: 'Resources/Code',
+    proposed_tags_folder: 'Tags/mine',
+    tag_review_folder: 'Reviews/Tags',
+    backlog_review_folder: '00-Inbox',
+  })
   assert.throws(() => vs.plan(path.join(root, 'W'), { toolsFolder: path.join(root, 'elsewhere') }), /outside the vault/)
   assert.throws(() => vs.plan(path.join(root, 'W'), { dailyFolder: '../up' }), /unusable folder name/)
 })

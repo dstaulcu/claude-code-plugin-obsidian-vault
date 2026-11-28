@@ -67,14 +67,14 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 | `proposed_tags_folder` | `Tags/_local` | Where a session or tag grooming writes a proposed tag page (`<folder>/<facet>/<name>.md`, `status: proposed`, `owner: local`). Kept apart from the folders Tag Registry Client imports into. |
 | `tools_folder` | `30-Resources/Tools` | Folder in the vault with one page per repo and `Code Projects Index.md`. |
 | `tag_review_folder` | `00-Inbox/Tag Reviews` | Where `/obsidian-vault:groom-tags` writes its dated review notes. |
-| `backlog_review_folder` | `00-Inbox` | Where `/obsidian-vault:groom-backlog` writes its dated review notes. |
+| `backlog_review_folder` | `00-Inbox/Backlog Grooms` | Where `/obsidian-vault:groom-backlog` writes its dated review notes. Before 0.7.1 the default was `00-Inbox`. |
 | `plugin_list` | empty | Full path to your own copy of `data/recommended-plugins.json`, for example one with your internal GitHub's addresses. `/obsidian-vault:setup-vault` suggests and installs the plugins it lists. Empty uses the built-in list. See [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault). |
 | `tag_registry` | empty | Registry repo URL (`https://github.com/<owner>/<repo>`), a `registry.json` URL, or a local folder holding `registry.json`. Empty uses the Tag Registry Client plugin's https sources, then the registry pages already imported into the vault. |
 | `tag_registry_clone` | empty | A local git clone of the registry. Tag grooming writes team proposals into it; empty turns proposals off. |
 | `end_of_session_nudge` | on | The Stop hook's nudge to log unlogged work. |
 | `repo_tool_pages` | on | Report the session's git repo and its Tools page, and ask once per session to create or refresh it. |
 
-To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. Nothing needs changing after updating to 0.7.0 unless you want plugins from an internal GitHub (see [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault)). Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
+To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.7.1, new backlog grooms go in `00-Inbox/Backlog Grooms` unless you set `backlog_review_folder`; a groom already waiting in `00-Inbox` can still be applied, and older ones can stay where they are or be moved by hand. Nothing needs changing after updating to 0.7.0 unless you want plugins from an internal GitHub (see [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault)). Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
 
 To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault-tools`.
 
@@ -108,6 +108,7 @@ Set `OBSIDIAN_VAULT_PLUGIN_DEBUG=1` to have the Stop hook write a one-line decis
 | PARA folders | `00-Inbox`, `10-Projects`, `20-Areas`, `30-Resources` (with `Prompts`), `40-Archive` |
 | Daily notes | the `daily_notes_folder` (`Daily Notes`), and `Templates/Daily.md` in the plugin's daily note format |
 | Repo pages | the `tools_folder` (`30-Resources/Tools`) with an empty `Code Projects Index.md` |
+| Review notes | the `tag_review_folder` (`00-Inbox/Tag Reviews`) and the `backlog_review_folder` (`00-Inbox/Backlog Grooms`), where the groom skills write their dated notes |
 | Tags | `Tags/` and the `proposed_tags_folder` (`Tags/_local`) with a folder per facet (`area`, `with`, `objective`, `project`, `technique`, `tool`) |
 | Templates | `Templates/Project.md` and `Templates/Tool.md` in the plugin's note formats |
 | Obsidian settings | `.obsidian/daily-notes.json` (daily notes folder, `YYYY-MM-DD`, the Daily template), `templates.json` (the `Templates` folder) and `app.json` (new notes go in `00-Inbox`) |
@@ -202,7 +203,7 @@ The script can also be run on its own, for example `node plugins/obsidian-vault/
 
 Every checkbox in the vault is a Task Board card, so the board fills up with more than your real backlog: to-dos ticked in one note but still open in another, the same to-do in a daily note and its project's hub note, passed due dates, quick captures with no link or tag, how-to steps written as checkboxes, and sync copies that show every to-do twice. Grooming sorts that out, with you reviewing every change.
 
-1. **`/obsidian-vault:groom-backlog`** reads the open checkboxes in the vault (not `Tags/`, `Templates`, `Scheduled Agents`, review notes, or code blocks), and writes `Backlog Groom YYYY-MM-DD.md` in the review folder (`00-Inbox` by default). Claude then fills in the links and tags for each bare to-do from the note it sits in and the notes its words name. Nothing else is written.
+1. **`/obsidian-vault:groom-backlog`** reads the open checkboxes in the vault (not `Tags/`, `Templates`, `Scheduled Agents`, review notes, or code blocks), and writes `Backlog Groom YYYY-MM-DD.md` in the review folder (`00-Inbox/Backlog Grooms` by default). Claude then fills in the links and tags for each bare to-do from the note it sits in and the notes its words name. Nothing else is written.
 2. **You review.** Tick the lines you want, and change any `Add:` text.
 3. **`/obsidian-vault:groom-backlog apply`** does only the ticked lines, shows you a dry run first, and stamps each line `(applied <date>)` so it is never done twice. A to-do that changed since the review is skipped.
 

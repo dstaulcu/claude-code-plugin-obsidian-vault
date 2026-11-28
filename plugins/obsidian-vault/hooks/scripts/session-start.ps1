@@ -16,7 +16,9 @@ try {
         $daily = Get-PluginOption -Key 'daily_notes_folder' -Default 'Daily Notes'
         $tools = Get-PluginOption -Key 'tools_folder' -Default '30-Resources/Tools'
         $tags = Get-PluginOption -Key 'proposed_tags_folder' -Default 'Tags/_local'
-        $options = "Setup options: --daily-folder ""$daily"" --tools-folder ""$tools"" --proposed-tags-folder ""$tags"""
+        $tagReviews = Get-PluginOption -Key 'tag_review_folder' -Default '00-Inbox/Tag Reviews'
+        $backlogReviews = Get-PluginOption -Key 'backlog_review_folder' -Default '00-Inbox/Backlog Grooms'
+        $options = "Setup options: --daily-folder ""$daily"" --tools-folder ""$tools"" --proposed-tags-folder ""$tags"" --tag-review-folder ""$tagReviews"" --backlog-review-folder ""$backlogReviews"""
         $pluginList = Get-PluginOption -Key 'plugin_list' -Default ''
         if ($pluginList -ne '') { $options += " --plugin-list ""$([Environment]::ExpandEnvironmentVariables($pluginList))""" }
         $how = 'Mention it once in this session, in one line and without interrupting the user''s task (in your first reply if they ask about Obsidian, notes or to-dos, otherwise when you finish their first request)'
@@ -66,7 +68,7 @@ try {
     $week = Get-IsoWeekLabel -Date $now
     $tagsFolder = Get-PluginOption -Key 'proposed_tags_folder' -Default 'Tags/_local'
     $reviewFolder = Get-PluginOption -Key 'tag_review_folder' -Default '00-Inbox/Tag Reviews'
-    $backlogFolder = Get-PluginOption -Key 'backlog_review_folder' -Default '00-Inbox'
+    $backlogFolder = Get-PluginOption -Key 'backlog_review_folder' -Default '00-Inbox/Backlog Grooms'
     $registry = Get-PluginOption -Key 'tag_registry' -Default ''
     if ($registry -eq '') { $registry = '(not set; use the Tag Registry Client settings)' }
     $clone = Get-PluginOption -Key 'tag_registry_clone' -Default ''

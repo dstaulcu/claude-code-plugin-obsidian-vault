@@ -24,6 +24,8 @@ export const DEFAULTS = {
   dailyFolder: 'Daily Notes',
   toolsFolder: '30-Resources/Tools',
   proposedTagsFolder: 'Tags/_local',
+  tagReviewFolder: '00-Inbox/Tag Reviews',
+  backlogReviewFolder: '00-Inbox/Backlog Grooms',
 }
 
 // PARA folders plus the plugin's own. The settings-driven folders are added by plan().
@@ -136,14 +138,16 @@ export function plan(target, opts = {}) {
   const daily = relFolder(vault, opts.dailyFolder, DEFAULTS.dailyFolder, 'daily notes folder')
   const tools = relFolder(vault, opts.toolsFolder, DEFAULTS.toolsFolder, 'tools folder')
   const tags = relFolder(vault, opts.proposedTagsFolder, DEFAULTS.proposedTagsFolder, 'proposed tags folder')
+  const tagReviews = relFolder(vault, opts.tagReviewFolder, DEFAULTS.tagReviewFolder, 'tag review folder')
+  const backlogReviews = relFolder(vault, opts.backlogReviewFolder, DEFAULTS.backlogReviewFolder, 'backlog review folder')
   const today = opts.today || localDate()
   const list = loadPluginList(opts.pluginList)
   const source = opts.pluginSource === undefined || opts.pluginSource === true || opts.pluginSource === '' ? 'public' : String(opts.pluginSource)
   const installs = pickPlugins(list, opts.plugins, source)
 
-  const folders = [...new Set([...FOLDERS, daily, tools, tags, ...FACETS.map((f) => `${tags}/${f}`)])].sort()
+  const folders = [...new Set([...FOLDERS, daily, tools, tags, tagReviews, backlogReviews, ...FACETS.map((f) => `${tags}/${f}`)])].sort()
   const files = [
-    { rel: 'Start Here.md', text: startHere({ daily, tools, tags, today, list, installs, source }) },
+    { rel: 'Start Here.md', text: startHere({ daily, tools, tags, tagReviews, backlogReviews, today, list, installs, source }) },
     { rel: 'Templates/Daily.md', text: DAILY_TEMPLATE },
     { rel: 'Templates/Project.md', text: PROJECT_TEMPLATE },
     { rel: 'Templates/Tool.md', text: TOOL_TEMPLATE },
@@ -161,7 +165,14 @@ export function plan(target, opts = {}) {
     files,
     plugins,
     pluginList: list.file,
-    settings: { vault_path: vault, daily_notes_folder: daily, tools_folder: tools, proposed_tags_folder: tags },
+    settings: {
+      vault_path: vault,
+      daily_notes_folder: daily,
+      tools_folder: tools,
+      proposed_tags_folder: tags,
+      tag_review_folder: tagReviews,
+      backlog_review_folder: backlogReviews,
+    },
   }
 }
 
@@ -441,7 +452,7 @@ ${how}
 `
 }
 
-function startHere({ daily, tools, tags, today, list, installs = [], source = 'public' }) {
+function startHere({ daily, tools, tags, tagReviews = DEFAULTS.tagReviewFolder, backlogReviews = DEFAULTS.backlogReviewFolder, today, list, installs = [], source = 'public' }) {
   return `---
 created: ${today}
 tags:
@@ -455,6 +466,8 @@ This vault was set up by the obsidian-vault plugin for Claude Code on [[${today}
 | Folder | What goes there |
 |---|---|
 | 00-Inbox | Quick captures and anything that doesn't fit elsewhere yet |
+| ${tagReviews} | Dated tag review notes from /obsidian-vault:groom-tags |
+| ${backlogReviews} | Dated backlog groom notes from /obsidian-vault:groom-backlog |
 | 10-Projects | One folder per project, with a hub note of the same name |
 | 20-Areas | Ongoing responsibilities with no end date (home, health, work) |
 | 30-Resources | Reference material; ${tools} holds a page per code repo |
@@ -504,12 +517,14 @@ const USAGE = `Usage:
   node vault-setup.mjs check   --path <folder>
   node vault-setup.mjs plugins [--plugin-source public|internal] [--plugin-list <file>]
   node vault-setup.mjs create  --path <folder> [--daily-folder <folder>] [--tools-folder <folder>]
-                               [--proposed-tags-folder <folder>]
+                               [--proposed-tags-folder <folder>] [--tag-review-folder <folder>]
+                               [--backlog-review-folder <folder>]
                                [--plugins <id,id,...|all|none>] [--plugin-source public|internal]
                                [--plugin-list <file>] [--dry-run]
 
 The folder must not exist yet or must be completely empty, and must not be inside another vault.
-Folder options default to Daily Notes, 30-Resources/Tools and Tags/_local. Plugins are installed only
+Folder options default to Daily Notes, 30-Resources/Tools, Tags/_local, 00-Inbox/Tag Reviews
+and 00-Inbox/Backlog Grooms. Plugins are installed only
 when --plugins names them, from public GitHub unless --plugin-source internal; the list of recommended
 plugins and their repo addresses is data/recommended-plugins.json unless --plugin-list names another.`
 
@@ -534,6 +549,8 @@ export async function main(argv) {
       dailyFolder: a.dailyFolder,
       toolsFolder: a.toolsFolder,
       proposedTagsFolder: a.proposedTagsFolder,
+      tagReviewFolder: a.tagReviewFolder,
+      backlogReviewFolder: a.backlogReviewFolder,
       plugins: a.plugins,
       pluginSource: a.pluginSource,
       pluginList: a.pluginList,

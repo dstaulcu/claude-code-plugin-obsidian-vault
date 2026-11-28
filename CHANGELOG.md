@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- `backlog_review_folder` now defaults to `00-Inbox/Backlog Grooms`, next to `00-Inbox/Tag Reviews`, so both groom skills keep their review notes in a folder of their own. A setting you chose is unchanged. A groom waiting in `00-Inbox` from before can still be applied: `apply` looks there when the new folder has none.
+- `/obsidian-vault:setup-vault` creates both review folders (from your `tag_review_folder` and `backlog_review_folder` settings) and names them in Start Here's folder table. New `create` options `--tag-review-folder` and `--backlog-review-folder`; the SessionStart hook passes both on its "Setup options:" line.
+
 ## 0.7.0
 
 - `/obsidian-vault:setup-vault` now suggests community plugins: the new vault's `Start Here.md` has a Community plugins table with links that open each plugin's page in Obsidian. The list starts with Task Board and Smart Composer and lives in `data/recommended-plugins.json`, each plugin pinned to a version.

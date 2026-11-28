@@ -29,7 +29,7 @@ It needs Node.js 18 or later. If `node` is missing, say so in one line and stop.
    - **Which to install:** list each plugin's name, what it's for and its version, and offer none (the default: suggest only), some or all.
    - **Where from**, only if they pick any: public GitHub, or their internal GitHub mirror for a network without the internet (where the suggest links won't open, so installing now is the way in).
    If they pick internal, run `plugins --plugin-source internal`. A plugin with `ready: false` still has a placeholder address: say so in one line, point them to [Recommended plugins](#recommended-plugins) below, and offer to go on without installing it. Never guess or ask for an internal address and pass it yourself; the addresses live only in the plugin list.
-5. **Confirm.** Run `create --path "<folder>" --dry-run` with the folder options and any `--plugins <id,id>`, `--plugin-source` and `--plugin-list`, then show the user the full path and, in a few lines, what it makes: the PARA folders (`00-Inbox`, `10-Projects`, `20-Areas`, `30-Resources`, `40-Archive`), the daily notes, Tools and proposed tags folders, the Daily, Project and Tool templates, the Code Projects Index, a `Start Here` note, and Obsidian's daily note and template settings in `.obsidian`. If plugins are picked, name each with its version and the address it downloads from (`plugins[].repo`), and say that they're turned on but Obsidian asks them to trust the vault's plugins the first time it opens. Ask for a yes to that exact path and those plugins. Create nothing without it; if they change the folder, go back to step 3, and if they change the plugins, go back to step 4.
+5. **Confirm.** Run `create --path "<folder>" --dry-run` with the folder options and any `--plugins <id,id>`, `--plugin-source` and `--plugin-list`, then show the user the full path and, in a few lines, what it makes: the PARA folders (`00-Inbox`, `10-Projects`, `20-Areas`, `30-Resources`, `40-Archive`), the daily notes, Tools, proposed tags and review folders (`00-Inbox/Tag Reviews`, `00-Inbox/Backlog Grooms`), the Daily, Project and Tool templates, the Code Projects Index, a `Start Here` note, and Obsidian's daily note and template settings in `.obsidian`. If plugins are picked, name each with its version and the address it downloads from (`plugins[].repo`), and say that they're turned on but Obsidian asks them to trust the vault's plugins the first time it opens. Ask for a yes to that exact path and those plugins. Create nothing without it; if they change the folder, go back to step 3, and if they change the plugins, go back to step 4.
 6. **Create it.** Run `create --path "<folder>"` with the same options.
    - Exit code 3: the folder changed since the check and nothing was written. Say why and go back to step 2.
    - Exit code 4: a plugin download failed (`reason` says which and why, with a hint for proxies or certificates), and nothing was written. Say so in one line and offer to try again or to create the vault without plugins. Don't download the files another way.
@@ -49,6 +49,8 @@ Pass the plugin's folder settings when the SessionStart context names them (the 
 | `--daily-folder` | `Daily Notes` |
 | `--tools-folder` | `30-Resources/Tools` |
 | `--proposed-tags-folder` | `Tags/_local` |
+| `--tag-review-folder` | `00-Inbox/Tag Reviews` |
+| `--backlog-review-folder` | `00-Inbox/Backlog Grooms` |
 
 A full path that isn't inside the new vault stops the script with a message; leave that option out and say the default was used.
 

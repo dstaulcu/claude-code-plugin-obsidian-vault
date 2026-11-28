@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
-  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, and grooms your tags against your tag registry.",
-  "version": "0.4.3",
+  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, grooms your tags against your tag registry, and grooms your to-do backlog.",
+  "version": "0.5.0",
   "author": {
     "name": "dstaulcu"
   },
@@ -49,6 +49,13 @@
       "description": "Folder inside the vault where /obsidian-vault:groom-tags writes its dated review notes.",
       "required": false,
       "default": "00-Inbox/Tag Reviews"
+    },
+    "backlog_review_folder": {
+      "type": "string",
+      "title": "Folder for backlog grooms",
+      "description": "Folder inside the vault where /obsidian-vault:groom-backlog writes its dated review notes.",
+      "required": false,
+      "default": "00-Inbox"
     },
     "tag_registry": {
       "type": "string",

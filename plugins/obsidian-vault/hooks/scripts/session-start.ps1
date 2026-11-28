@@ -17,6 +17,7 @@ try {
     $week = Get-IsoWeekLabel -Date $now
     $tagsFolder = Get-PluginOption -Key 'proposed_tags_folder' -Default 'Tags/_local'
     $reviewFolder = Get-PluginOption -Key 'tag_review_folder' -Default '00-Inbox/Tag Reviews'
+    $backlogFolder = Get-PluginOption -Key 'backlog_review_folder' -Default '00-Inbox'
     $registry = Get-PluginOption -Key 'tag_registry' -Default ''
     if ($registry -eq '') { $registry = '(not set; use the Tag Registry Client settings)' }
     $clone = Get-PluginOption -Key 'tag_registry_clone' -Default ''
@@ -28,6 +29,7 @@ try {
         "Today's daily note: $note ($state; week link [[$week]]).",
         "Proposed tags go in: $tagsFolder/<facet>/<name>.md",
         "Tag reviews go in: $reviewFolder",
+        "Backlog grooms go in: $backlogFolder",
         "Tag registry: $registry",
         "Registry clone: $clone",
         'Before you read or write anything in the vault, load the obsidian-vault:vault-upkeep skill and follow it.',

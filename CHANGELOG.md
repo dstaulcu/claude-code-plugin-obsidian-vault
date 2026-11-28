@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Added `/obsidian-vault:groom-backlog`: grooms the open to-dos that Task Board shows. It writes a dated review note (`Backlog Groom YYYY-MM-DD.md`, in `00-Inbox` by default) with a checkbox per suggestion: to-dos that look done (ticked in another note), repeated in more than one note, or overdue; bare to-dos with no link or facet tag, with Claude drafting the `[[link]]` and tags for each; checklists of steps in reference notes; and old ` (1)` / ` (previous)` copies that make to-dos show twice. `/obsidian-vault:groom-backlog apply` does only the ticked lines, after a dry run.
+- Nothing is deleted: done to-dos are ticked with a ✅ date, dropped ones are cancelled (`[-]`), checklist boxes become plain bullets, and copies move to Obsidian's `.trash` folder in the vault.
+- New optional setting `backlog_review_folder` (default `00-Inbox`). The SessionStart context names it.
+
 ## 0.4.3
 
 - Fixed: when `daily_notes_folder` or `tools_folder` was a full path such as `H:/My Drive/.../vault/Daily Notes`, the hooks put the vault in the path twice. The session-start message showed a doubled daily note path and called the note "not created yet", the end-of-session reminder kept asking to log work already in the daily note, and repo Tools pages looked missing. Both settings now take a path relative to the vault or a full path. The hooks only read and remind, so no files were written to the wrong place.

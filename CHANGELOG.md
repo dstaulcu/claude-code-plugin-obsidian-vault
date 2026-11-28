@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- `/obsidian-vault:setup-vault` now suggests community plugins: the new vault's `Start Here.md` has a Community plugins table with links that open each plugin's page in Obsidian. The list starts with Task Board and Smart Composer and lives in `data/recommended-plugins.json`, each plugin pinned to a version.
+- Setup can also install the plugins you pick: it downloads each one's pinned release (`manifest.json`, `main.js`, `styles.css` if present) from GitHub, checks the manifest, writes it to `.obsidian/plugins/<id>/` and turns it on in `.obsidian/community-plugins.json`. Obsidian still asks you to trust the vault's plugins on first open. Downloads happen before anything is written. Nothing is installed unless you pick it.
+- Internal network option: setup can pull the same releases from an internal GitHub mirror (`--plugin-source internal`). The built-in internal addresses are placeholders on `github.internal.example` that setup refuses; put your real addresses in a copy of the list and point the new `plugin_list` setting at it. The SessionStart hook passes it to setup.
+- `vault-setup.mjs` has a new `plugins` command that prints the list as JSON, and new `create` options `--plugins`, `--plugin-source` and `--plugin-list`. A failed download exits with code 4.
+
 ## 0.6.0
 
 - Added `/obsidian-vault:setup-vault`: creates a new Obsidian vault for someone who doesn't have one, with the layout the plugin expects: PARA folders, the daily notes folder and a Daily template in the plugin's format, the Tools folder with an empty Code Projects Index, `Tags/_local` with a folder per facet, Project and Tool templates, a `Start Here` note, and Obsidian's daily note and template settings. Claude confirms the folder first, and it only ever writes to a folder that doesn't exist or is empty, never inside another vault, never overwriting a file.

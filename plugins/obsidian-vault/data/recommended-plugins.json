@@ -1,0 +1,36 @@
+{
+  "_about": [
+    "Community plugins that /obsidian-vault:setup-vault suggests in a new vault's Start Here note, and installs if you pick them.",
+    "Each plugin is pinned to one version. Setup downloads that version's release files (manifest.json, main.js, styles.css if the release has one) from <repo>/releases/download/<tag>/<file>, where tag defaults to the version.",
+    "repos.public is the plugin's own GitHub repo. repos.internal is where the same releases live on an internal GitHub (GitHub Enterprise) for networks without the internet.",
+    "The internal addresses below are placeholders on the host github.internal.example, and setup refuses to download from them. To use an internal mirror, copy this file somewhere outside the plugin folder (plugin updates replace this one), replace each repos.internal address with your mirror's repo address, and set the plugin's plugin_list setting to your copy.",
+    "To add a plugin: its id and repo are in https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json, and its version is the version in the manifest.json of its latest release."
+  ],
+  "placeholderHost": "github.internal.example",
+  "sources": {
+    "public": "public GitHub (github.com)",
+    "internal": "your internal GitHub"
+  },
+  "plugins": [
+    {
+      "id": "task-board",
+      "name": "Task Board",
+      "why": "Kanban boards of every to-do in the vault, by date, tag or project",
+      "version": "1.10.13",
+      "repos": {
+        "public": "https://github.com/tu2-atmanand/Task-Board",
+        "internal": "https://github.internal.example/obsidian-plugins/Task-Board"
+      }
+    },
+    {
+      "id": "smart-composer",
+      "name": "Smart Composer",
+      "why": "AI chat and writing help inside Obsidian, with your notes as context",
+      "version": "1.2.9",
+      "repos": {
+        "public": "https://github.com/glowingjade/obsidian-smart-composer",
+        "internal": "https://github.internal.example/obsidian-plugins/obsidian-smart-composer"
+      }
+    }
+  ]
+}

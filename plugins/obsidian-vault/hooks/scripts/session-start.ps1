@@ -17,6 +17,8 @@ try {
         $tools = Get-PluginOption -Key 'tools_folder' -Default '30-Resources/Tools'
         $tags = Get-PluginOption -Key 'proposed_tags_folder' -Default 'Tags/_local'
         $options = "Setup options: --daily-folder ""$daily"" --tools-folder ""$tools"" --proposed-tags-folder ""$tags"""
+        $pluginList = Get-PluginOption -Key 'plugin_list' -Default ''
+        if ($pluginList -ne '') { $options += " --plugin-list ""$([Environment]::ExpandEnvironmentVariables($pluginList))""" }
         $how = 'Mention it once in this session, in one line and without interrupting the user''s task (in your first reply if they ask about Obsidian, notes or to-dos, otherwise when you finish their first request)'
         $msg = $null
         switch ($setup.State) {

@@ -19,6 +19,7 @@ plugins/obsidian-vault/
   scripts/tag-groom.mjs                  the tag grooming script (Node.js 18+, no dependencies)
   scripts/backlog-groom.mjs              the backlog grooming script (Node.js 18+, uses tag-groom.mjs)
   scripts/vault-setup.mjs                the vault setup script (Node.js 18+, uses tag-groom.mjs)
+  data/recommended-plugins.json          community plugins vault setup suggests and can install
   hooks/hooks.json                       SessionStart and Stop hooks
   hooks/scripts/*.ps1                    the hook scripts (Windows PowerShell 5.1)
 tests/Test-Hooks.ps1                     self-test for the hooks
@@ -67,12 +68,13 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 | `tools_folder` | `30-Resources/Tools` | Folder in the vault with one page per repo and `Code Projects Index.md`. |
 | `tag_review_folder` | `00-Inbox/Tag Reviews` | Where `/obsidian-vault:groom-tags` writes its dated review notes. |
 | `backlog_review_folder` | `00-Inbox` | Where `/obsidian-vault:groom-backlog` writes its dated review notes. |
+| `plugin_list` | empty | Full path to your own copy of `data/recommended-plugins.json`, for example one with your internal GitHub's addresses. `/obsidian-vault:setup-vault` suggests and installs the plugins it lists. Empty uses the built-in list. See [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault). |
 | `tag_registry` | empty | Registry repo URL (`https://github.com/<owner>/<repo>`), a `registry.json` URL, or a local folder holding `registry.json`. Empty uses the Tag Registry Client plugin's https sources, then the registry pages already imported into the vault. |
 | `tag_registry_clone` | empty | A local git clone of the registry. Tag grooming writes team proposals into it; empty turns proposals off. |
 | `end_of_session_nudge` | on | The Stop hook's nudge to log unlogged work. |
 | `repo_tool_pages` | on | Report the session's git repo and its Tools page, and ask once per session to create or refresh it. |
 
-To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
+To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. Nothing needs changing after updating to 0.7.0 unless you want plugins from an internal GitHub (see [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault)). Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
 
 To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault-tools`.
 
@@ -109,15 +111,44 @@ Set `OBSIDIAN_VAULT_PLUGIN_DEBUG=1` to have the Stop hook write a one-line decis
 | Tags | `Tags/` and the `proposed_tags_folder` (`Tags/_local`) with a folder per facet (`area`, `with`, `objective`, `project`, `technique`, `tool`) |
 | Templates | `Templates/Project.md` and `Templates/Tool.md` in the plugin's note formats |
 | Obsidian settings | `.obsidian/daily-notes.json` (daily notes folder, `YYYY-MM-DD`, the Daily template), `templates.json` (the `Templates` folder) and `app.json` (new notes go in `00-Inbox`) |
-| A guide | `Start Here.md`: the folders, the tag facets and the next steps |
+| A guide | `Start Here.md`: the folders, the tag facets, the next steps and the recommended community plugins |
+| Plugins you pick | `.obsidian/plugins/<id>/` and `.obsidian/community-plugins.json` (see below) |
 
-4. Open the folder in Obsidian (**Open folder as vault**), set `vault_path` to it in `/plugin`, and start a new session. For the Kanban view, install the Task Board and Tasks community plugins in Obsidian.
+4. Open the folder in Obsidian (**Open folder as vault**), set `vault_path` to it in `/plugin`, and start a new session. If you picked plugins, Obsidian asks whether to trust the vault's plugins first.
 
 It only ever writes to a folder that doesn't exist yet or is completely empty (hidden files count), never inside another vault, and never overwrites a file. Nothing personal goes in: no daily note, projects or tags of your own.
 
 When `vault_path` is empty, the SessionStart hook mentions `/obsidian-vault:setup-vault` once, on the first session after you install the plugin, and then stays silent. When `vault_path` names a folder that doesn't exist or is empty, it mentions it every session until there's a vault there, and the Stop hook stays quiet, so no session writes a daily note into that folder first.
 
 The script can also be run on its own: `node plugins/obsidian-vault/scripts/vault-setup.mjs check --path "<folder>"`, then `create --path "<folder>" --dry-run`, then `create --path "<folder>"`.
+
+### Obsidian plugins in a new vault
+
+Setup handles community plugins two ways:
+
+- **Suggest (always).** `Start Here.md` has a Community plugins table with every recommended plugin, what it's for, and a link (`obsidian://show-plugin?id=<id>`) that opens its page in Obsidian's plugin browser, where you choose Install and Enable. Those links need the internet.
+- **Pre-install (only the ones you pick).** Claude asks which recommended plugins to install and where from. For each one you pick, setup downloads that plugin's pinned release (`manifest.json`, `main.js`, and `styles.css` if the release has one) from `<repo>/releases/download/<version>/`, checks the manifest's id and version, writes it to `.obsidian/plugins/<id>/`, and lists it in `.obsidian/community-plugins.json` so it's turned on. Obsidian still asks you to trust the vault's plugins the first time you open it, so nothing runs until you choose **Trust author and enable plugins**. Everything is downloaded before anything is written, so a failed download leaves no half-made vault. `--plugins none` (the default) installs nothing.
+
+The recommended list is [`plugins/obsidian-vault/data/recommended-plugins.json`](plugins/obsidian-vault/data/recommended-plugins.json):
+
+| Plugin | Version | Public repo |
+|---|---|---|
+| Task Board (`task-board`) | 1.10.13 | [tu2-atmanand/Task-Board](https://github.com/tu2-atmanand/Task-Board) |
+| Smart Composer (`smart-composer`) | 1.2.9 | [glowingjade/obsidian-smart-composer](https://github.com/glowingjade/obsidian-smart-composer) |
+
+Each entry has an `id`, `name`, `why` (shown in Start Here), a pinned `version` (optionally a `tag` when the release tag differs), and `repos.public` / `repos.internal`. To add a plugin, take its `id` and repo from Obsidian's [community-plugins.json](https://github.com/obsidianmd/obsidian-releases/blob/master/community-plugins.json) and its version from the `manifest.json` of its latest release. To move to a newer version, change `version`.
+
+#### Internal network (internal GitHub)
+
+On a network without the internet, the suggest links won't open, so install the plugins during setup from an internal GitHub (GitHub Enterprise) that mirrors their releases. Pick **internal GitHub** when Claude asks where plugins come from (`--plugin-source internal`).
+
+**Replace the placeholders first.** The built-in list's `repos.internal` addresses are placeholders on the host `github.internal.example`, such as `https://github.internal.example/obsidian-plugins/Task-Board`, and setup refuses to download from them. To set your real addresses:
+
+1. Copy `plugins/obsidian-vault/data/recommended-plugins.json` somewhere outside the plugin folder, for example `%USERPROFILE%\Documents\obsidian-plugins.json`. (Plugin updates replace the built-in file, so edits there don't last.)
+2. In the copy, replace each `repos.internal` address with the repo's address on your internal GitHub, such as `https://github.mycorp.local/obsidian-mirrors/Task-Board`. The mirror needs a release tagged with the same version, holding the same `manifest.json`, `main.js` and `styles.css`. Leave `placeholderHost` as it is; it only marks addresses that still need replacing.
+3. In Claude Code, open `/plugin`, pick **obsidian-vault**, and set **Recommended plugins list** (`plugin_list`) to the copy's full path. Start a new session; setup picks the copy up from the SessionStart context (`--plugin-list`).
+
+Downloads use Node's built-in `fetch` with no sign-in, so the mirror's release files must be readable without one. If your network needs a proxy, Node 24 and later use `HTTPS_PROXY` when `NODE_USE_ENV_PROXY=1` is set. If your internal GitHub uses your organization's own certificate, set `NODE_EXTRA_CA_CERTS` to that certificate's file. A failed download stops setup with the reason, and nothing is written.
 
 ## Repo pages
 

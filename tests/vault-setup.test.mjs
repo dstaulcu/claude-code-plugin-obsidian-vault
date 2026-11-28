@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import http from 'node:http'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import * as vs from '../plugins/obsidian-vault/scripts/vault-setup.mjs'
@@ -51,10 +52,10 @@ test('check: refuses folders with content, vaults, files and nested vaults', () 
   for (const p of ['Busy', 'Hidden', 'Vault', 'a-file']) assert.equal(vs.check(path.join(root, p)).ok, false)
 })
 
-test('create: the layout the plugin expects', () => {
+test('create: the layout the plugin expects', async () => {
   const root = tmp()
   const vault = path.join(root, 'Team Vault')
-  const r = vs.create(vault, { today: '2026-11-28' })
+  const r = await vs.create(vault, { today: '2026-11-28' })
   assert.equal(r.vault, vault)
   for (const f of ['00-Inbox', '10-Projects', '20-Areas', '30-Resources/Tools', '40-Archive', 'Daily Notes', 'Tags/_local/project', 'Tags/_local/tool', 'Templates']) {
     assert.ok(fs.statSync(path.join(vault, ...f.split('/'))).isDirectory(), f)
@@ -72,10 +73,10 @@ test('create: the layout the plugin expects', () => {
   assert.equal(vs.check(vault).state, 'vault', 'the result is a vault')
 })
 
-test('create: honors the folder settings, relative or full paths inside the vault', () => {
+test('create: honors the folder settings, relative or full paths inside the vault', async () => {
   const root = tmp()
   const vault = path.join(root, 'V')
-  const r = vs.create(vault, { dailyFolder: 'Journal/Days', toolsFolder: path.join(vault, 'Resources', 'Code'), proposedTagsFolder: 'Tags/mine' })
+  const r = await vs.create(vault, { dailyFolder: 'Journal/Days', toolsFolder: path.join(vault, 'Resources', 'Code'), proposedTagsFolder: 'Tags/mine' })
   assert.ok(exists(vault, 'Journal/Days'))
   assert.ok(exists(vault, 'Resources/Code/Code Projects Index.md'))
   assert.ok(exists(vault, 'Tags/mine/area'))
@@ -85,26 +86,26 @@ test('create: honors the folder settings, relative or full paths inside the vaul
   assert.throws(() => vs.plan(path.join(root, 'W'), { dailyFolder: '../up' }), /unusable folder name/)
 })
 
-test('create: dry run writes nothing; a folder with content is left untouched', () => {
+test('create: dry run writes nothing; a folder with content is left untouched', async () => {
   const root = tmp()
-  const dry = vs.create(path.join(root, 'Dry'), { dryRun: true })
+  const dry = await vs.create(path.join(root, 'Dry'), { dryRun: true })
   assert.ok(dry.dryRun && dry.files.includes('Templates/Daily.md'))
   assert.ok(!exists(root, 'Dry'))
 
   fs.mkdirSync(path.join(root, 'Busy'))
   fs.writeFileSync(path.join(root, 'Busy', 'Templates'), 'a file named like a folder')
-  assert.throws(() => vs.create(path.join(root, 'Busy')), /never writes into a folder with content/)
+  await assert.rejects(vs.create(path.join(root, 'Busy')), /never writes into a folder with content/)
   assert.deepEqual(fs.readdirSync(path.join(root, 'Busy')), ['Templates'])
   assert.equal(read(root, 'Busy/Templates'), 'a file named like a folder')
 })
 
-test('create: fills an empty folder; a second run refuses', () => {
+test('create: fills an empty folder; a second run refuses', async () => {
   const root = tmp()
   fs.mkdirSync(path.join(root, 'Empty'))
-  assert.equal(vs.create(path.join(root, 'Empty')).state, 'empty')
+  assert.equal((await vs.create(path.join(root, 'Empty'))).state, 'empty')
   assert.ok(exists(root, 'Empty/Start Here.md'))
   const before = read(root, 'Empty/Start Here.md')
-  assert.throws(() => vs.create(path.join(root, 'Empty')), /already an Obsidian vault/)
+  await assert.rejects(vs.create(path.join(root, 'Empty')), /already an Obsidian vault/)
   assert.equal(read(root, 'Empty/Start Here.md'), before)
 })
 
@@ -131,4 +132,168 @@ test('command line: check, create, refuse', () => {
   assert.equal(r.status, 3)
   assert.equal(JSON.parse(r.stdout).created, false)
   assert.equal(run('create').status, 2)
+})
+
+// ---------- community plugins ----------
+
+/** Serves fake plugin releases at http://127.0.0.1:<port>/<owner>/<repo>/releases/download/<tag>/<file>. */
+async function releaseServer(releases) {
+  const hits = []
+  const server = http.createServer((req, res) => {
+    hits.push(req.url)
+    const body = releases[req.url]
+    if (body === undefined) {
+      res.writeHead(404)
+      return res.end('Not Found')
+    }
+    res.writeHead(200)
+    res.end(body)
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  return { base: `http://127.0.0.1:${server.address().port}`, hits, close: () => new Promise((r) => server.close(r)) }
+}
+
+function writeList(dir, base, extra = {}) {
+  const file = path.join(dir, 'my-plugins.json')
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      placeholderHost: 'github.internal.example',
+      plugins: [
+        { id: 'task-board', name: 'Task Board', why: 'boards', version: '1.0.0', repos: { public: `${base}/pub/Task-Board`, internal: `${base}/mirror/Task-Board` } },
+        { id: 'smart-composer', name: 'Smart Composer', why: 'chat', version: '2.0.0', repos: { public: `${base}/pub/composer`, internal: 'https://github.internal.example/x/composer' } },
+      ],
+      ...extra,
+    }),
+  )
+  return file
+}
+
+const manifest = (id, version) => JSON.stringify({ id, name: id, version })
+
+test('plugins: the built-in list suggests Task Board and Smart Composer; internal addresses are placeholders', () => {
+  const pub = vs.listPlugins(undefined, 'public')
+  assert.deepEqual(pub.plugins.map((p) => p.id), ['task-board', 'smart-composer'])
+  assert.ok(pub.plugins.every((p) => p.ready && p.repo.startsWith('https://github.com/') && /^\d+\.\d+\.\d+$/.test(p.version)))
+  assert.equal(pub.plugins[0].link, 'obsidian://show-plugin?id=task-board')
+  const internal = vs.listPlugins(undefined, 'internal')
+  assert.ok(internal.plugins.every((p) => !p.ready && /placeholder/.test(p.problem) && p.repo.includes('github.internal.example')))
+  assert.throws(() => vs.listPlugins(undefined, 'gitlab'), /public or internal/)
+})
+
+test('create: without --plugins, Start Here suggests every plugin and nothing is installed', async () => {
+  const root = tmp()
+  const vault = path.join(root, 'V')
+  const r = await vs.create(vault, { fetch: () => assert.fail('nothing should be downloaded') })
+  assert.deepEqual(r.plugins, [])
+  assert.ok(!exists(vault, '.obsidian/community-plugins.json'))
+  assert.ok(!exists(vault, '.obsidian/plugins'))
+  const start = read(vault, 'Start Here.md')
+  assert.match(start, /## Community plugins/)
+  assert.match(start, /\| \[Task Board\]\(obsidian:\/\/show-plugin\?id=task-board\) \| .+ \| Not installed \|/)
+  assert.match(start, /\[Smart Composer\]\(obsidian:\/\/show-plugin\?id=smart-composer\)/)
+})
+
+test('create: installs picked plugins from their releases, pinned, and turns them on', async () => {
+  const root = tmp()
+  const srv = await releaseServer({
+    '/pub/Task-Board/releases/download/1.0.0/manifest.json': manifest('task-board', '1.0.0'),
+    '/pub/Task-Board/releases/download/1.0.0/main.js': 'module.exports = "board"',
+    '/pub/Task-Board/releases/download/1.0.0/styles.css': '.board{}',
+    '/pub/composer/releases/download/2.0.0/manifest.json': manifest('smart-composer', '2.0.0'),
+    '/pub/composer/releases/download/2.0.0/main.js': 'module.exports = "composer"',
+  })
+  try {
+    const list = writeList(root, srv.base)
+    const vault = path.join(root, 'Plugged')
+    const dry = await vs.create(vault, { plugins: 'all', pluginList: list, dryRun: true })
+    assert.equal(srv.hits.length, 0, 'a dry run downloads nothing')
+    assert.ok(dry.files.includes('.obsidian/plugins/smart-composer/main.js'))
+    assert.ok(!fs.existsSync(vault))
+
+    const r = await vs.create(vault, { plugins: 'task-board, smart-composer', pluginList: list })
+    assert.deepEqual(JSON.parse(read(vault, '.obsidian/community-plugins.json')), ['task-board', 'smart-composer'])
+    assert.equal(read(vault, '.obsidian/plugins/task-board/main.js'), 'module.exports = "board"')
+    assert.equal(read(vault, '.obsidian/plugins/task-board/styles.css'), '.board{}')
+    assert.equal(JSON.parse(read(vault, '.obsidian/plugins/smart-composer/manifest.json')).version, '2.0.0')
+    assert.ok(!exists(vault, '.obsidian/plugins/smart-composer/styles.css'), 'styles.css is optional')
+    assert.deepEqual(r.plugins.map((p) => [p.id, p.version, p.source]), [['task-board', '1.0.0', 'public'], ['smart-composer', '2.0.0', 'public']])
+    assert.match(r.trustPrompt, /trust/)
+    const start = read(vault, 'Start Here.md')
+    assert.match(start, /Installed, version 1\.0\.0, from public GitHub/)
+    assert.match(start, /Trust author and enable plugins/)
+    assert.equal(vs.check(vault).state, 'vault')
+  } finally {
+    await srv.close()
+  }
+})
+
+test('create: internal source pulls from the mirror and refuses placeholder addresses', async () => {
+  const root = tmp()
+  const srv = await releaseServer({
+    '/mirror/Task-Board/releases/download/1.0.0/manifest.json': manifest('task-board', '1.0.0'),
+    '/mirror/Task-Board/releases/download/1.0.0/main.js': 'mirror',
+  })
+  try {
+    const list = writeList(root, srv.base)
+    await assert.rejects(vs.create(path.join(root, 'A'), { plugins: 'smart-composer', pluginSource: 'internal', pluginList: list }), /still a placeholder/)
+    await assert.rejects(vs.create(path.join(root, 'A'), { plugins: 'task-board', pluginSource: 'internal' }), /still a placeholder/, 'the built-in list ships placeholders')
+    await assert.rejects(vs.create(path.join(root, 'A'), { plugins: 'nope', pluginList: list }), /isn't in the plugin list/)
+    assert.ok(!exists(root, 'A'))
+
+    const vault = path.join(root, 'Internal')
+    await vs.create(vault, { plugins: 'task-board', pluginSource: 'internal', pluginList: list })
+    assert.equal(read(vault, '.obsidian/plugins/task-board/main.js'), 'mirror')
+    assert.ok(srv.hits.every((h) => h.startsWith('/mirror/')))
+    assert.match(read(vault, 'Start Here.md'), /from your internal GitHub[\s\S]*won't open/)
+  } finally {
+    await srv.close()
+  }
+})
+
+test('create: a failed or wrong download writes nothing', async () => {
+  const root = tmp()
+  const srv = await releaseServer({
+    '/pub/Task-Board/releases/download/1.0.0/manifest.json': manifest('task-board', '0.9.0'),
+    '/pub/Task-Board/releases/download/1.0.0/main.js': 'x',
+  })
+  try {
+    const list = writeList(root, srv.base)
+    const wrong = path.join(root, 'Wrong')
+    await assert.rejects(vs.create(wrong, { plugins: 'task-board', pluginList: list }), (e) => e.download?.plugin === 'task-board' && /not task-board 1\.0\.0/.test(e.message))
+    assert.ok(!fs.existsSync(wrong))
+    const missing = path.join(root, 'Missing')
+    await assert.rejects(vs.create(missing, { plugins: 'smart-composer', pluginList: list }), /answered 404/)
+    assert.ok(!fs.existsSync(missing))
+  } finally {
+    await srv.close()
+  }
+})
+
+test('plugin list: bad entries are refused', () => {
+  const root = tmp()
+  const bad = (plugins) => {
+    const f = path.join(root, `l${Math.random()}.json`)
+    fs.writeFileSync(f, JSON.stringify({ plugins }))
+    return () => vs.loadPluginList(f)
+  }
+  assert.throws(bad([{ id: 'Bad Id', version: '1.0.0', repos: {} }]), /"id"/)
+  assert.throws(bad([{ id: 'a', version: 'latest', repos: {} }]), /"version"/)
+  assert.throws(bad([{ id: 'a', version: '1.0.0', repos: { public: 'http://github.com/o/r' } }]), /https/)
+  assert.throws(bad([{ id: 'a', version: '1.0.0', repos: { public: 'https://u:p@github.com/o/r' } }]), /plain repo address/)
+  assert.throws(bad([{ id: 'a', version: '1.0.0' }, { id: 'a', version: '1.0.0' }]), /twice/)
+})
+
+test('command line: plugins, and a placeholder source stops create', () => {
+  const root = tmp()
+  let r = run('plugins')
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).plugins.length, 2)
+  r = run('create', '--path', path.join(root, 'X'), '--plugins', 'task-board', '--plugin-source', 'internal')
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /placeholder/)
+  assert.ok(!fs.existsSync(path.join(root, 'X')))
+  r = run('create', '--path', path.join(root, 'Y'), '--plugins', 'all', '--dry-run')
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(JSON.parse(r.stdout).plugins.length, 2)
 })

@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
-  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, grooms your tags against your tag registry, grooms your to-do backlog, and can set up a new vault with that layout.",
-  "version": "0.6.0",
+  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, grooms your tags against your tag registry, grooms your to-do backlog, and can set up a new vault with that layout and its recommended Obsidian plugins.",
+  "version": "0.7.0",
   "author": {
     "name": "dstaulcu"
   },
@@ -56,6 +56,13 @@
       "description": "Folder inside the vault where /obsidian-vault:groom-backlog writes its dated review notes.",
       "required": false,
       "default": "00-Inbox"
+    },
+    "plugin_list": {
+      "type": "string",
+      "title": "Recommended plugins list",
+      "description": "Full path to your own copy of the plugin's data/recommended-plugins.json, for example one with your internal GitHub's addresses. Vault setup suggests and installs the plugins it lists. Empty uses the built-in list.",
+      "required": false,
+      "default": ""
     },
     "tag_registry": {
       "type": "string",

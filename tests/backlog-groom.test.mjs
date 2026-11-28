@@ -111,12 +111,12 @@ test('inventory sorts the backlog into suggestions', () => {
   }
 })
 
-test('review writes a dated note in 00-Inbox and changes nothing else', () => {
+test('review writes a dated note in 00-Inbox/Backlog Grooms and changes nothing else', () => {
   const { root, vault } = fixture()
   try {
     const before = read(vault, 'Daily Notes/2026-11-20.md')
     const r = bg.writeReview(vault, { today: TODAY })
-    assert.equal(r.note, '00-Inbox/Backlog Groom 2026-11-27.md')
+    assert.equal(r.note, '00-Inbox/Backlog Grooms/Backlog Groom 2026-11-27.md')
     const text = read(vault, r.note)
     assert.match(text, /^---\ntags:\ndate: 2026-11-27\ntype: backlog-groom\nnext_step: "/)
     assert.match(text, /How this review works/)
@@ -128,10 +128,10 @@ test('review writes a dated note in 00-Inbox and changes nothing else', () => {
     assert.equal(read(vault, 'Daily Notes/2026-11-20.md'), before)
     // the review note itself is never counted as backlog, and a second one doesn't look like a sync copy
     const r2 = bg.writeReview(vault, { today: TODAY })
-    assert.equal(r2.note, '00-Inbox/Backlog Groom 2026-11-27-2.md')
+    assert.equal(r2.note, '00-Inbox/Backlog Grooms/Backlog Groom 2026-11-27-2.md')
     assert.equal(r2.inventory.counts.reviewNotes, 2)
     assert.ok(!r2.inventory.copies.some((c) => c.path.includes('Backlog Groom')))
-    assert.equal(bg.newestReview(vault, {}), '00-Inbox/Backlog Groom 2026-11-27-2.md')
+    assert.equal(bg.newestReview(vault, {}), '00-Inbox/Backlog Grooms/Backlog Groom 2026-11-27-2.md')
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }
@@ -233,7 +233,7 @@ test('the command line writes a review and applies the newest one', () => {
     const r = run('review', '--vault', vault, '--today', TODAY)
     assert.equal(r.status, 0, r.stderr)
     const out = JSON.parse(r.stdout)
-    assert.equal(out.note, '00-Inbox/Backlog Groom 2026-11-27.md')
+    assert.equal(out.note, '00-Inbox/Backlog Grooms/Backlog Groom 2026-11-27.md')
     assert.ok(out.bareToFill.some((b) => b.candidates.includes('[[Wi-Fi Router Transition]]')))
     tickAll(vault, out.note)
     const a = run('apply', '--vault', vault, '--today', TODAY, '--dry-run')
@@ -243,6 +243,19 @@ test('the command line writes a review and applies the newest one', () => {
     const full = run('review', '--vault', vault, '--review-folder', path.join(root, 'elsewhere'))
     assert.equal(full.status, 1)
     assert.match(full.stderr, /outside the vault/)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('apply still finds a review left in 00-Inbox before 0.7.1', () => {
+  const { root, vault } = fixture()
+  try {
+    write(vault, '00-Inbox/Backlog Groom 2026-11-20.md', '---\ntype: backlog-groom\n---\n')
+    assert.equal(bg.newestReview(vault, {}), '00-Inbox/Backlog Groom 2026-11-20.md')
+    write(vault, '00-Inbox/Backlog Grooms/Backlog Groom 2026-11-21.md', '---\ntype: backlog-groom\n---\n')
+    assert.equal(bg.newestReview(vault, {}), '00-Inbox/Backlog Grooms/Backlog Groom 2026-11-21.md')
+    assert.equal(bg.newestReview(vault, { reviewFolder: 'Elsewhere' }), null, 'a folder you chose is never swapped for 00-Inbox')
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }

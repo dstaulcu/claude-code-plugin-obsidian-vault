@@ -49,7 +49,7 @@ try {
     Check 'session-start names today''s note' ($ctx -like ('*' + (Get-Date -Format 'yyyy-MM-dd') + '.md*'))
     Check 'session-start gives the ISO week link' ($ctx -match '\[\[\d{4}-W\d{2}\]\]')
     Check 'session-start names the tag review folder' ($ctx -like '*Tag reviews go in: 00-Inbox/Tag Reviews*')
-    Check 'session-start names the backlog groom folder' ($ctx -like '*Backlog grooms go in: 00-Inbox*')
+    Check 'session-start names the backlog groom folder' ($ctx -like '*Backlog grooms go in: 00-Inbox/Backlog Grooms*')
     Check 'session-start puts proposed tags in Tags/_local by default' ($ctx -like '*Proposed tags go in: Tags/_local/*')
 
     # Folder settings may be a full path inside the vault (not joined onto it a second time)
@@ -205,6 +205,7 @@ try {
     $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
     Check 'missing vault folder points at setup-vault' ($ctx -like '*/obsidian-vault:setup-vault*' -and $ctx.Contains($missing))
     Check 'missing vault folder gives setup options' ($ctx -like '*Setup options: --daily-folder "Daily Notes"*')
+    Check 'setup options name the review folders' ($ctx -like '*--tag-review-folder "00-Inbox/Tag Reviews" --backlog-review-folder "00-Inbox/Backlog Grooms"*')
     Check 'no plugin_list: no --plugin-list option' ($ctx -notlike '*--plugin-list*')
     $env:CLAUDE_PLUGIN_OPTION_PLUGIN_LIST = 'C:\Lists\my plugins.json'
     $out = Invoke-Hook 'session-start.ps1' @{ session_id = 's12b'; hook_event_name = 'SessionStart'; source = 'startup' }

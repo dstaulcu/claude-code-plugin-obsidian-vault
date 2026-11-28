@@ -18,7 +18,7 @@ import { pathToFileURL } from 'node:url'
 import { vaultFolder, splitFrontmatter, parseFrontmatter, bodyTags, readText, writeText, walk, COPY_RE, DAILY_RE } from './tag-groom.mjs'
 
 export const DEFAULTS = {
-  reviewFolder: '00-Inbox',
+  reviewFolder: '00-Inbox/Backlog Grooms',
   dailyFolder: 'Daily Notes',
   resourcesFolder: '30-Resources',
   tagsFolder: 'Tags',
@@ -591,16 +591,26 @@ export function apply(vault, notePath, opts = {}) {
   return report
 }
 
-/** The newest Backlog Groom note in the review folder, or null. */
+// Where review notes went before 0.7.1 made 00-Inbox/Backlog Grooms the default.
+const LEGACY_REVIEW_FOLDER = '00-Inbox'
+
+/**
+ * The newest Backlog Groom note in the review folder, or null. When that folder has none and is the
+ * default, a review left in 00-Inbox (the default before 0.7.1) is found instead, so it can still be applied.
+ */
 export function newestReview(vault, opts = {}) {
   const o = backlogOptions(vault, opts)
-  const dir = path.join(vault, ...o.reviewFolder.split('/').filter(Boolean))
-  let names = []
-  try {
-    names = fs.readdirSync(dir).filter((n) => /^Backlog Groom \d{4}-\d{2}-\d{2}(-\d+)?\.md$/.test(n))
-  } catch {
-    return null
+  const list = (folder) => {
+    const dir = path.join(vault, ...folder.split('/').filter(Boolean))
+    try {
+      return { dir, names: fs.readdirSync(dir).filter((n) => /^Backlog Groom \d{4}-\d{2}-\d{2}(-\d+)?\.md$/.test(n)) }
+    } catch {
+      return { dir, names: [] }
+    }
   }
+  let { dir, names } = list(o.reviewFolder)
+  if (!names.length && o.reviewFolder === DEFAULTS.reviewFolder) ({ dir, names } = list(LEGACY_REVIEW_FOLDER))
+  if (!names.length) return null
   const order = (n) => {
     const m = /(\d{4}-\d{2}-\d{2})(?:-(\d+))?\.md$/.exec(n)
     return `${m[1]}-${String(m[2] || 1).padStart(4, '0')}`
@@ -636,7 +646,7 @@ const USAGE = `Usage:
   node backlog-groom.mjs apply     --vault <path> [--note <review note>] [--dry-run]
 
 Options:
-  --review-folder <folder>      where review notes go (default 00-Inbox)
+  --review-folder <folder>      where review notes go (default 00-Inbox/Backlog Grooms)
   --daily-folder <folder>       daily notes folder (default Daily Notes)
   --resources-folder <folder>   reference notes, checked for checklists (default 30-Resources)
   --tag-review-folder <folder>  tag review notes, never counted (default 00-Inbox/Tag Reviews)

@@ -24,7 +24,7 @@ Take these from the SessionStart context ("Vault:", "Today's daily note:", "Tag 
 | Option | From |
 |---|---|
 | `--vault` | the vault path (ask once if there is none) |
-| `--review-folder` | the backlog grooms folder (default `00-Inbox`) |
+| `--review-folder` | the backlog grooms folder (default `00-Inbox/Backlog Grooms`) |
 | `--daily-folder` | the folder of today's daily note |
 | `--tag-review-folder` | the tag reviews folder; its checkboxes are never counted as backlog |
 

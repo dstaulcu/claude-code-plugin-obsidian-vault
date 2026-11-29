@@ -187,11 +187,14 @@ function writeList(dir, base, extra = {}) {
 
 const manifest = (id, version) => JSON.stringify({ id, name: id, version })
 
-test('plugins: the built-in list suggests Task Board and Smart Composer; internal addresses are placeholders', () => {
+test('plugins: the built-in list suggests Task Board, Smart Composer and Tag Registry Client; internal addresses are placeholders', () => {
   const pub = vs.listPlugins(undefined, 'public')
-  assert.deepEqual(pub.plugins.map((p) => p.id), ['task-board', 'smart-composer'])
+  assert.deepEqual(pub.plugins.map((p) => p.id), ['task-board', 'smart-composer', 'tag-registry-client'])
   assert.ok(pub.plugins.every((p) => p.ready && p.repo.startsWith('https://github.com/') && /^\d+\.\d+\.\d+$/.test(p.version)))
   assert.equal(pub.plugins[0].link, 'obsidian://show-plugin?id=task-board')
+  const trc = pub.plugins.find((p) => p.id === 'tag-registry-client')
+  assert.equal(trc.inPluginBrowser, false)
+  assert.equal(trc.link, `https://github.com/dstaulcu/obsidian-tag-registry-client/releases/tag/${trc.version}`)
   const internal = vs.listPlugins(undefined, 'internal')
   assert.ok(internal.plugins.every((p) => !p.ready && /placeholder/.test(p.problem) && p.repo.includes('github.internal.example')))
   assert.throws(() => vs.listPlugins(undefined, 'gitlab'), /public or internal/)
@@ -208,6 +211,8 @@ test('create: without --plugins, Start Here suggests every plugin and nothing is
   assert.match(start, /## Community plugins/)
   assert.match(start, /\| \[Task Board\]\(obsidian:\/\/show-plugin\?id=task-board\) \| .+ \| Not installed \|/)
   assert.match(start, /\[Smart Composer\]\(obsidian:\/\/show-plugin\?id=smart-composer\)/)
+  assert.match(start, /\[Tag Registry Client\]\(https:\/\/github\.com\/dstaulcu\/obsidian-tag-registry-client\/releases\/tag\/0\.1\.2\)/)
+  assert.match(start, /Tag Registry Client isn't in Obsidian's plugin browser/)
 })
 
 test('create: installs picked plugins from their releases, pinned, and turns them on', async () => {
@@ -304,12 +309,12 @@ test('command line: plugins, and a placeholder source stops create', () => {
   const root = tmp()
   let r = run('plugins')
   assert.equal(r.status, 0, r.stderr)
-  assert.equal(JSON.parse(r.stdout).plugins.length, 2)
+  assert.equal(JSON.parse(r.stdout).plugins.length, 3)
   r = run('create', '--path', path.join(root, 'X'), '--plugins', 'task-board', '--plugin-source', 'internal')
   assert.equal(r.status, 1)
   assert.match(r.stderr, /placeholder/)
   assert.ok(!fs.existsSync(path.join(root, 'X')))
   r = run('create', '--path', path.join(root, 'Y'), '--plugins', 'all', '--dry-run')
   assert.equal(r.status, 0, r.stderr)
-  assert.equal(JSON.parse(r.stdout).plugins.length, 2)
+  assert.equal(JSON.parse(r.stdout).plugins.length, 3)
 })

@@ -42,7 +42,7 @@ The plugin only describes the vault's structure. Nothing personal is stored in t
 
 ## Install (user scope, all projects)
 
-The repo is private, so Claude Code needs git access to it (for example `gh auth login`), or install from your local clone.
+The repo is public, so you can install straight from GitHub, or from your local clone.
 
 From your local clone (simplest):
 

@@ -47,7 +47,7 @@ Ask the team lead if a number looks wrong; don't guess.
 | `depends_on` | `["[[Other chore]]"]` | Offered only once each of these chores has a finished run in its current cycle. A chore in the other vault can be named too. |
 | `plugins` | `["name@marketplace"]` | Claude Code plugins the chore needs, usually from the team's plugin marketplace (`team_marketplace`). Not offered to someone who doesn't have them; they're told how to install them. |
 | `start` | `2026-01-05` | Where `every N days/weeks/months` and `yearly` cycles count from. |
-| `tags` | facet tags | As on any note (see [tags](tags.md)); a chore's tags go on the daily note bullet when it's finished. |
+| `tags` | facet tags | As on any note (see [tags](tags.md)); a chore's tags go on the daily note bullet when it's finished. A team chore can carry its team's tag (`team/<name>`); the team's tag page names its organization, so no `org/` tag is needed. Chores work on plain tags alone; nothing about claiming or offering depends on the team or org. |
 | `description` | one line | Optional; otherwise the first paragraph is the description. |
 
 Write steps as a numbered list, never as checkboxes: every checkbox in a vault is a Task Board card, and a chore's steps would show on everyone's board. An `About chores.md` note with `type: chores-guide` in the folder (the chores script's `init` writes one) explains all this to teammates and isn't a chore.

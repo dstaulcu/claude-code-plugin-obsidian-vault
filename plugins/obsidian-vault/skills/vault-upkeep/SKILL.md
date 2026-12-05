@@ -1,6 +1,6 @@
 ---
 name: vault-upkeep
-description: Knows the user's Obsidian vault (PARA folders, daily notes, project hub notes, tool and repo notes, tag pages, Task Board to-dos) and how to keep it. Use before reading or writing anything in the vault, when logging what a session did or decided to today's daily note, when adding, moving or closing a to-do, when a session works in a git repo whose Tools page is missing or out of date, when a repo changes and its tool note should too, or when a note needs tags.
+description: Knows the user's Obsidian vault (PARA folders, daily notes, project hub notes, tool and repo notes, tag pages, Task Board to-dos, personal and team chores) and how to keep it. Use before reading or writing anything in the vault, when logging what a session did or decided to today's daily note, when adding, moving or closing a to-do, when a session works in a git repo whose Tools page is missing or out of date, when a repo changes and its tool note should too, or when a note needs tags.
 when_to_use: The user mentions their vault, Obsidian, daily note, to-do list, Kanban or Task Board; a session finishes meaningful work or reaches a decision worth recording; a Stop hook asks you to log work; a new project, repo or tag appears; the SessionStart or Stop hook says a repo's Tools page is missing or out of date.
 argument-hint: "[what to log or update]"
 ---
@@ -37,6 +37,8 @@ The vault's location comes from the plugin settings and the SessionStart context
 | A new project | A folder and hub note in `10-Projects/` and a proposed `project/<name>` tag page |
 | The user wants tag pages created, tags cleaned up, or tags shared with a team | Suggest `/obsidian-vault:groom-tags` (see [tags](references/tags.md#grooming)) |
 | The user wants their to-dos or Task Board cleaned up, triaged or groomed | Suggest `/obsidian-vault:groom-backlog` (see [tasks](references/tasks.md#grooming)) |
+| A recurring to-do with steps, shared with a team, or worth a who-did-it record | A chore note in the personal or team chores folder, run with the `chores` skill (see [chores](references/chores.md)); progress goes in a run note, never in the chore note |
+| The user starts the day, or asks what chores are due | Suggest `/obsidian-vault:morning` |
 | Sleep or wake details the user tells you | A Completed bullet in today's daily note, tagged `#area/health` |
 
 Log at natural milestones (a commit, a finished feature, a decision, the end of the session), not after every edit. If several bullets would say the same thing, write one. When the session spans midnight, log to the note for the day the work happened.
@@ -64,3 +66,4 @@ For anything you are unsure about (which project, which tag, whether to log at a
 - [Repo pages](references/repo-notes.md): a Tools page for every git repo, created and refreshed from its README
 - [Tags](references/tags.md): facets, registry, proposing a tag, grooming
 - [Tasks](references/tasks.md): Task Board statuses, dates, recurrence, `#waiting`
+- [Chores](references/chores.md): recurring to-dos in the personal and team chores folders, their run notes, claims and the team to-do list

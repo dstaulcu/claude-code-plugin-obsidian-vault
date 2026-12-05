@@ -38,6 +38,8 @@ Task Board reads Tasks-plugin emoji fields after the text, with dates as `YYYY-M
 | Priority | `⏫` high, `🔼` medium, `🔽` low |
 | Recurrence | `🔁 every week when done`, `🔁 every month when done`, `🔁 every 3 months when done` |
 
+A `🔁` to-do is fine for a reminder only you act on. A recurring job with steps, one a teammate might do, or one you want a who-did-it record for, is a chore instead (see [chores](chores.md)).
+
 The time-based board sorts by due date (Overdue, Today, Tomorrow, Future), so add a due date only when there is a real deadline. Put tags before the emoji fields:
 
 ```markdown

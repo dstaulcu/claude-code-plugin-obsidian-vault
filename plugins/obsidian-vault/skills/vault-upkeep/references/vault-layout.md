@@ -10,6 +10,8 @@ A PARA-style vault. Folder names below are the defaults; the daily notes folder 
       <Project Name>.md    the hub note (plan, key dates, steps, to-dos)
       <other notes>.md     requirements, designs, sub-ideas
   20-Areas/            ongoing responsibilities with no end date, a subfolder per area
+    Chores/            personal chores, one note per chore (the chores_folder setting)
+      Runs/<chore>/    one run note per time a chore was taken (written by the chores script)
     Home/
       Devices/         one note per device, grouped in subfolders
         Appliances/  Computers/  Gear/  Vehicles/  Wearables/
@@ -37,6 +39,7 @@ Notes:
 - Repo notes are named `readme.md` inside a folder named after the repo, so link them with a path and alias: `[[30-Resources/Tools/<repo>/readme|<Display Name>]]`.
 - Hidden folders other than `.obsidian` (for example plugin caches such as `.smart-env`) belong to plugins. Leave them alone.
 - Files with ` (previous)` or ` (previous 2)` in the name are older copies kept for the user to review. Don't edit them, and don't treat them as current.
+- A team vault (the `team_vault_path` setting, often on a shared drive) is a separate vault the team shares. The plugin only reads and writes its chores folder (`Chores` by default) and its team to-do note there; see [chores](chores.md).
 - If the vault sits in a synced folder (Google Drive, OneDrive, Obsidian Sync), write each file once and avoid rapid rewrites that create sync conflicts.
 
 Use links liberally: a daily note bullet can link `[[Project Name]]`, a hub note links the day it started `[[YYYY-MM-DD]]`, a tool note links the Code Projects Index.

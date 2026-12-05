@@ -110,6 +110,63 @@ function Write-DebugLog {
     } catch { }
 }
 
+# ---- Chores -----------------------------------------------------------------
+
+function Get-TeamVaultRoot {
+    # The shared team vault, or $null when team_vault_path is empty or names no folder.
+    $team = Get-PluginOption -Key 'team_vault_path'
+    if ($team -eq '') { return $null }
+    $team = [Environment]::ExpandEnvironmentVariables($team)
+    if (-not (Test-Path -LiteralPath $team -PathType Container)) { return $null }
+    return (Resolve-Path -LiteralPath $team).ProviderPath.TrimEnd('\', '/')
+}
+
+function Get-ChoreMemberName {
+    $name = Get-PluginOption -Key 'chore_member_name' -Default ''
+    if ($name -eq '') { $name = [string]$env:USERNAME }
+    if ($name -eq '') { $name = [string]$env:USER }
+    return $name
+}
+
+function Get-ChoreContextLines {
+    # Lines for the SessionStart context: where the chores are, and the options the chores
+    # script takes, so the chores and morning skills can pass them on unchanged.
+    param([string]$Vault)
+    $folder = Get-PluginOption -Key 'chores_folder' -Default '20-Areas/Chores'
+    $personal = Resolve-VaultFolder -Vault $Vault -Folder $folder
+    $state = if (Test-Path -LiteralPath $personal -PathType Container) { 'exists' } else { 'not created yet' }
+    $member = Get-ChoreMemberName
+    $margin = Get-PluginOption -Key 'chore_stale_minutes' -Default '30'
+    $options = "--vault ""$Vault"" --chores-folder ""$folder"" --member ""$member"" --stale-margin $margin"
+    $lines = @("Personal chores: $personal ($state).")
+    $teamFolderExists = $false
+    $rawTeam = Get-PluginOption -Key 'team_vault_path'
+    $team = Get-TeamVaultRoot
+    if ($team) {
+        $teamFolder = Get-PluginOption -Key 'team_chores_folder' -Default 'Chores'
+        $teamChores = Resolve-VaultFolder -Vault $team -Folder $teamFolder
+        $teamFolderExists = Test-Path -LiteralPath $teamChores -PathType Container
+        $todo = Get-PluginOption -Key 'team_todo_note' -Default 'Team To Do.md'
+        $tstate = if ($teamFolderExists) { 'exists' } else { 'not created yet' }
+        $line = "Team vault: $team. Team chores: $teamChores ($tstate)."
+        if ($todo -ne '') { $line += " Team to-do list: $todo." }
+        $lines += $line
+        $options += " --team-vault ""$team"" --team-chores-folder ""$teamFolder"""
+        if ($todo -ne '') { $options += " --team-todo-note ""$todo""" }
+    } elseif ($rawTeam -ne '') {
+        $lines += "Team vault: $rawTeam is set but there is no folder there (a shared drive that is not connected?), so team chores are skipped."
+    } else {
+        $lines += 'Team vault: not set (team_vault_path), so there are no team chores.'
+    }
+    $market = Get-PluginOption -Key 'team_marketplace' -Default ''
+    if ($market -ne '') { $options += " --team-marketplace ""$market""" }
+    $lines += "Chores options: $options"
+    return [pscustomobject]@{
+        Lines      = $lines
+        AnyChores  = (($state -eq 'exists') -or $teamFolderExists)
+    }
+}
+
 # ---- Repo pages in the vault's Tools folder -------------------------------
 
 function Get-ToolsFolder {

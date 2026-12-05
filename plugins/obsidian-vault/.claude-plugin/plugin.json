@@ -1,7 +1,7 @@
 {
   "name": "obsidian-vault",
-  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, grooms your tags against your tag registry, grooms your to-do backlog, and can set up a new vault with that layout and its recommended Obsidian plugins.",
-  "version": "0.7.2",
+  "description": "Teaches Claude Code your Obsidian vault's layout, note formats, tag facets and upkeep rules, nudges each session to log its work in today's daily note, keeps a Tools page for every git repo it works in, grooms your tags against your tag registry, grooms your to-do backlog, runs personal and team chores with a /morning routine, and can set up a new vault with that layout and its recommended Obsidian plugins.",
+  "version": "0.8.0",
   "author": {
     "name": "dstaulcu"
   },
@@ -12,7 +12,8 @@
     "para",
     "tasks",
     "tags",
-    "git"
+    "git",
+    "chores"
   ],
   "userConfig": {
     "vault_path": {
@@ -77,6 +78,55 @@
       "description": "Local git clone of the tag registry. Tag grooming writes team proposals into it for you to review before anything is committed or pushed. Empty turns proposals off.",
       "required": false,
       "default": ""
+    },
+    "chores_folder": {
+      "type": "string",
+      "title": "Chores folder",
+      "description": "Folder inside your vault that holds your personal chore notes (recurring to-dos), with their run notes in its Runs folder. A path relative to the vault or a full path inside it both work.",
+      "required": false,
+      "default": "20-Areas/Chores"
+    },
+    "team_vault_path": {
+      "type": "directory",
+      "title": "Team vault folder",
+      "description": "Full path to a vault your team shares (for example on a shared drive), for team chores and the team to-do list. Leave empty if you have no team vault.",
+      "required": false,
+      "default": ""
+    },
+    "team_chores_folder": {
+      "type": "string",
+      "title": "Team chores folder",
+      "description": "Folder inside the team vault that holds the team's chore notes, with their run notes in its Runs folder.",
+      "required": false,
+      "default": "Chores"
+    },
+    "team_todo_note": {
+      "type": "string",
+      "title": "Team to-do list",
+      "description": "Note inside the team vault that holds the team's to-do list, which /obsidian-vault:morning walks after the team chores. Empty skips it.",
+      "required": false,
+      "default": "Team To Do.md"
+    },
+    "team_marketplace": {
+      "type": "string",
+      "title": "Team plugin marketplace",
+      "description": "Where your team's Claude Code plugin marketplace lives (owner/repo, git URL or folder), so a teammate missing a plugin a chore needs is told how to install it.",
+      "required": false,
+      "default": ""
+    },
+    "chore_member_name": {
+      "type": "string",
+      "title": "Your name in chore runs",
+      "description": "The name your chore run notes carry, so teammates see who did what. Empty uses your computer user name.",
+      "required": false,
+      "default": ""
+    },
+    "chore_stale_minutes": {
+      "type": "number",
+      "title": "Stale claim margin (minutes)",
+      "description": "A claimed chore with no update for this many minutes past its usual duration counts as stale and is offered to the team again.",
+      "required": false,
+      "default": 30
     },
     "end_of_session_nudge": {
       "type": "boolean",

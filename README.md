@@ -2,7 +2,7 @@
 
 A Claude Code plugin that teaches every session how your Obsidian vault is organized and how you like it kept, so the work a session does ends up in your daily note, your to-dos land in the right notes, and every git repo you work in has a current page in your Tools folder, without you retyping anything.
 
-It is built for a PARA-style vault with daily notes, project hub notes, a tool note per code repo, a shared tag registry (facet tags such as `area/`, `project/`, `tool/`) and the Task Board plugin. Install it once at user scope and it works in every project. No vault yet? [`/obsidian-vault:setup-vault`](#no-vault-yet) creates one with that layout.
+It is built for a PARA-style vault with daily notes, project hub notes, a tool note per code repo, a shared tag registry (facet tags such as `area/`, `project/`, `tool/`) and the Task Board plugin, plus, if your team shares one, a team vault for team chores and a team to-do list. Install it once at user scope and it works in every project. No vault yet? [`/obsidian-vault:setup-vault`](#no-vault-yet) creates one with that layout.
 
 ## What's inside
 
@@ -16,9 +16,12 @@ plugins/obsidian-vault/
   skills/groom-tags/SKILL.md             /obsidian-vault:groom-tags, reconcile your tags with tag pages and the registry
   skills/groom-backlog/SKILL.md          /obsidian-vault:groom-backlog, clean up the to-dos on your Task Board
   skills/setup-vault/SKILL.md            /obsidian-vault:setup-vault, create a new vault with this layout
+  skills/chores/SKILL.md                 /obsidian-vault:chores, find, claim, run, log and finish a chore
+  skills/morning/SKILL.md                /obsidian-vault:morning, walk today's personal and team chores and the team to-do list
   scripts/tag-groom.mjs                  the tag grooming script (Node.js 18+, no dependencies)
   scripts/backlog-groom.mjs              the backlog grooming script (Node.js 18+, uses tag-groom.mjs)
   scripts/vault-setup.mjs                the vault setup script (Node.js 18+, uses tag-groom.mjs)
+  scripts/chores.mjs                     the chores script: cycles, run notes, claims, collisions, staleness (Node.js 18+)
   data/recommended-plugins.json          community plugins vault setup suggests and can install
   hooks/hooks.json                       SessionStart and Stop hooks
   hooks/scripts/*.ps1                    the hook scripts (Windows PowerShell 5.1)
@@ -26,6 +29,7 @@ tests/Test-Hooks.ps1                     self-test for the hooks
 tests/tag-groom.test.mjs                 tests for the tag grooming script (node --test)
 tests/backlog-groom.test.mjs             tests for the backlog grooming script (node --test)
 tests/vault-setup.test.mjs               tests for the vault setup script (node --test)
+tests/chores.test.mjs                    tests for the chores script (node --test)
 scripts/validate.ps1, validate.sh        claude plugin validate --strict
 ```
 
@@ -34,7 +38,8 @@ scripts/validate.ps1, validate.sh        claude plugin validate --strict
 - **`/obsidian-vault:groom-tags`.** Tag reconciliation with a review step. See [Tag grooming](#tag-grooming).
 - **`/obsidian-vault:groom-backlog`.** To-do clean-up with a review step. See [Backlog grooming](#backlog-grooming).
 - **`/obsidian-vault:setup-vault`.** Creates a new vault with the layout the plugin expects, for someone who doesn't have one. See [No vault yet?](#no-vault-yet).
-- **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. When the session runs in a git repo, it also names the repo's Tools page and says whether it is missing or out of date (see below). When there is no vault to work with, it points the session at `/obsidian-vault:setup-vault` instead (see [No vault yet?](#no-vault-yet)).
+- **`/obsidian-vault:chores` and `/obsidian-vault:morning`.** Recurring to-dos kept as plain notes in your vault and in a shared team vault, claimed and run one at a time, with a run note per time a chore is done so teammates never edit the same file. `/obsidian-vault:morning` walks your chores, then the team's chores and to-do list. See [Chores](#chores).
+- **SessionStart hook.** Tells each session where the vault is and which file is today's daily note, and points it at the skill. It also names the chores folders and, in the first session of the day, offers `/obsidian-vault:morning` once. When the session runs in a git repo, it also names the repo's Tools page and says whether it is missing or out of date (see below). When there is no vault to work with, it points the session at `/obsidian-vault:setup-vault` instead (see [No vault yet?](#no-vault-yet)).
 - **Stop hook (the nudge).** When a session has edited files outside the vault or made commits, and nothing has been written to a daily note since, Claude is asked once to log the work before it stops. It stays quiet for small changes (under 3 points: an edit is 1, a commit is 3), never fires twice in a row, waits 90 minutes before asking again in the same session, and can be switched off. If the work isn't worth logging, Claude just finishes. The same hook asks once per session about the repo's Tools page (see below).
 - **Repo pages.** Every git repo your sessions work in gets a README-style page in the vault's Tools folder (`30-Resources/Tools/<repo>/readme.md`): what it is, what it does, how to install and use it, where it lives, plus your own ideas and history. The hooks find the page by its `repo:` frontmatter (or the folder name), and the session creates it from the repo's README if it is missing, or refreshes its summary if the README changed after the page's `updated:` date, adding a dated `## Log` line when something meaningful changed. Your own sections are never rewritten. It happens once per session, and you can opt out per repo or entirely (see [Repo pages](#repo-pages)).
 
@@ -71,17 +76,24 @@ Claude Code asks for the plugin's settings when the plugin is enabled. To change
 | `plugin_list` | empty | Full path to your own copy of `data/recommended-plugins.json`, for example one with your internal GitHub's addresses. `/obsidian-vault:setup-vault` suggests and installs the plugins it lists. Empty uses the built-in list. See [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault). |
 | `tag_registry` | empty | Registry repo URL (`https://github.com/<owner>/<repo>`), a `registry.json` URL, or a local folder holding `registry.json`. Empty uses the Tag Registry Client plugin's https sources, then the registry pages already imported into the vault. |
 | `tag_registry_clone` | empty | A local git clone of the registry. Tag grooming writes team proposals into it; empty turns proposals off. |
+| `chores_folder` | `20-Areas/Chores` | Folder in your vault with your personal chore notes, and their run notes in `Runs`. See [Chores](#chores). |
+| `team_vault_path` | empty | Full path to a vault your team shares, for example on a shared drive, for team chores and the team to-do list. Empty means no team chores. |
+| `team_chores_folder` | `Chores` | Folder in the team vault with the team's chore notes and run notes. |
+| `team_todo_note` | `Team To Do.md` | The team's to-do list in the team vault, which `/obsidian-vault:morning` walks after the team chores. Empty skips it. |
+| `team_marketplace` | empty | Your team's Claude Code plugin marketplace (`owner/repo`, git URL or folder). A teammate missing a plugin a chore needs is told to add it and install the plugin from it. |
+| `chore_member_name` | empty | Your name in chore run notes, so the team sees who did what. Empty uses your Windows user name. |
+| `chore_stale_minutes` | 30 | Minutes past a chore's usual duration, with no update in its run note, before a claim counts as stale and the chore is offered again. |
 | `end_of_session_nudge` | on | The Stop hook's nudge to log unlogged work. |
 | `repo_tool_pages` | on | Report the session's git repo and its Tools page, and ask once per session to create or refresh it. |
 
-To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.7.2, nothing needs changing; new vaults also offer Tag Registry Client. After updating to 0.7.1, new backlog grooms go in `00-Inbox/Backlog Grooms` unless you set `backlog_review_folder`; a groom already waiting in `00-Inbox` can still be applied, and older ones can stay where they are or be moved by hand. Nothing needs changing after updating to 0.7.0 unless you want plugins from an internal GitHub (see [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault)). Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
+To update after a new commit: `claude plugin marketplace update obsidian-vault-tools`, then `claude plugin update obsidian-vault@obsidian-vault-tools`. The version in `plugin.json` must change for an update to reach you. If you installed from your local clone, `git pull` in the clone first. After updating to 0.8.0, open `/plugin`, pick **obsidian-vault**, and set the chore settings you want (all optional; a team vault needs `team_vault_path`), then start a new session. After updating to 0.7.2, nothing needs changing; new vaults also offer Tag Registry Client. After updating to 0.7.1, new backlog grooms go in `00-Inbox/Backlog Grooms` unless you set `backlog_review_folder`; a groom already waiting in `00-Inbox` can still be applied, and older ones can stay where they are or be moved by hand. Nothing needs changing after updating to 0.7.0 unless you want plugins from an internal GitHub (see [Obsidian plugins in a new vault](#obsidian-plugins-in-a-new-vault)). Nothing needs changing after updating to 0.6.0. After updating to 0.5.0, start a new session so the SessionStart context names the backlog review folder. After updating to 0.3.0, open `/plugin`, pick **obsidian-vault**, and fill in the new tag settings if you want them (all are optional). If `proposed_tags_folder` still shows the old placeholder `Tags/example-org/example-component`, change it to `Tags/_local` (the new default). Then start a new session so the SessionStart context picks them up.
 
 To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault-tools`.
 
 ## Requirements
 
 - Claude Code with plugin `userConfig` support (2.1.x).
-- Node.js 18 or later on `PATH` for `/obsidian-vault:groom-tags`, `/obsidian-vault:groom-backlog` and `/obsidian-vault:setup-vault` (nothing else needs it).
+- Node.js 18 or later on `PATH` for `/obsidian-vault:groom-tags`, `/obsidian-vault:groom-backlog`, `/obsidian-vault:setup-vault`, `/obsidian-vault:chores` and `/obsidian-vault:morning` (nothing else needs it).
 - Windows with Windows PowerShell 5.1 (`powershell.exe`) for the hooks. The hooks run it directly, so Git Bash is not needed. On macOS or Linux the skills work, but the hooks need porting.
 - The vault as plain files on disk (a Google Drive, OneDrive or Obsidian Sync folder is fine).
 
@@ -89,7 +101,7 @@ To turn it off for a while: `claude plugin disable obsidian-vault@obsidian-vault
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Hooks.ps1   # hook self-test in a throwaway vault under %TEMP%
-node --test tests\tag-groom.test.mjs tests\backlog-groom.test.mjs tests\vault-setup.test.mjs   # script tests in a throwaway vault
+node --test tests\tag-groom.test.mjs tests\backlog-groom.test.mjs tests\vault-setup.test.mjs tests\chores.test.mjs   # script tests in a throwaway vault
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\validate.ps1   # claude plugin validate --strict
 ```
 
@@ -222,6 +234,56 @@ Nothing is ever deleted: to-dos are ticked or cancelled and stay in their notes.
 
 The script can also be run on its own, for example `node plugins/obsidian-vault/scripts/backlog-groom.mjs inventory --vault "<vault>"` prints every suggestion as JSON.
 
+## Chores
+
+Chores are recurring to-dos that someone has to take on each time: water the plants, check last night's backups, write the weekly report. You keep your own in your vault, and your team keeps theirs in a shared team vault (for example on a shared drive). One skill runs any chore, and a morning routine offers the ones that are due.
+
+**Set up.** Set `team_vault_path` (and `team_marketplace` if chores need your team's Claude Code plugins) in `/plugin`, and start a new session. Ask Claude to write up a chore, or write the note yourself. The first time, Claude creates the chores folder with a `Runs` folder and an `About chores.md` guide for your teammates.
+
+**A chore is a plain note,** one per chore, written for a teammate who has never done it. Claude reads a few fields, from the front matter or from plain sentences in the note:
+
+```markdown
+---
+recurrence: every week on friday
+duration: 45 minutes
+depends_on: ["[[Check the backups]]"]
+plugins: ["report-kit@team-tools"]
+tags: [area/work, with/team]
+---
+# Weekly report
+
+Usually takes 45 minutes. Pulls the week's numbers into the status report.
+
+## Steps
+1. ...
+```
+
+| Field | What it does |
+|---|---|
+| `recurrence` | `daily`, `weekdays`, `every 3 days`, `weekly`, `every week on friday`, `every 2 weeks on tuesday`, `monthly`, `every month on the 15th`, `every 3 months`, `yearly`. Due once per cycle. A note without it is never offered, and Claude points that out. |
+| `duration` | How long it usually takes (`15`, `20 minutes`, `1h 30m`, or "usually takes 20 minutes" in the text). Used to fit chores into your time, to ask whether you can stay that long, and to spot a stale claim. Without it, 30 minutes. |
+| `depends_on` | Chores that must be finished this cycle first. |
+| `plugins` | Claude Code plugins the chore needs, as `name@marketplace`. A teammate who lacks one isn't offered the chore; they're shown the install commands. |
+
+Steps are a numbered list, not checkboxes, so they stay off everyone's Task Board. The full format is in [chores](plugins/obsidian-vault/skills/vault-upkeep/references/chores.md).
+
+**State never goes in the chore note.** Each time someone takes a chore, the script writes a run note, `Chores/Runs/<chore>/<date>-<who>.md`, that only its claimant writes, by adding log lines (`claimed 09:05`, `step: report opened`, `finished 09:40`). Teammates read it to see where the chore stands, nobody edits a shared file, and finished runs are the record of who did what.
+
+| Situation | What happens |
+|---|---|
+| You claim a chore | The runs folder is read again first; if the cycle is finished or a teammate's claim is live, you're told who has it. |
+| Two claims cross (sync lag) | Each claim is checked again after it is written and before every log line. The earliest claim wins; the later claimant's run is marked `superseded`. |
+| A claim goes quiet | Past the chore's duration plus `chore_stale_minutes` (30) with no log line, the claim is stale and the chore is offered again. Logging a step keeps a claim live. |
+| You can't stay for the duration | Claude asks before claiming. Say no and nothing is written; it's left for the next person. Already started? `release` passes it on with a note. |
+| A dependency isn't done | The chore isn't offered until each chore it depends on has a finished run this cycle. |
+| A plugin is missing | The chore isn't offered; Claude gives the `claude plugin marketplace add` and `claude plugin install` commands. |
+
+**`/obsidian-vault:morning`** (optionally with the time you have: `/obsidian-vault:morning 45`) lists your own unfinished runs, then your personal chores, then the team's chores and the team to-do list, offering what is open, due, unblocked and fits your time, one at a time. Each finished chore gets a Completed bullet in today's daily note. The first session of each day offers it once; it never starts on its own.
+
+**`/obsidian-vault:chores`** does the same for one chore at a time: `/obsidian-vault:chores` lists them, `/obsidian-vault:chores Check the backups` runs that one. You can also just ask ("what chores are due?", "I'll do the backups check").
+
+The script can also be run on its own, for example `node plugins/obsidian-vault/scripts/chores.mjs list --vault "<vault>" --team-vault "<team vault>"` prints every chore and its state as JSON.
+
 ## How sessions write to the vault
 
 The skill's rules, in short:
@@ -231,4 +293,5 @@ The skill's rules, in short:
 - Loose to-dos go in today's daily note; project to-dos go in the project's hub note; finished ones get ticked where they live.
 - Every git repo a session works in has a page at `30-Resources/Tools/<repo>/readme.md`, created from its README and refreshed when the README changes; a repo change worth noticing also updates it, and a new repo gets a line in the Code Projects Index.
 - Never invent a tag silently: reuse one, or write a proposed tag page and say so.
+- Chores are never marked done in their own note: each run of a chore is a separate run note, written only by whoever claimed it.
 - No secrets, no deleting or moving notes, no `.obsidian/` changes unless asked.

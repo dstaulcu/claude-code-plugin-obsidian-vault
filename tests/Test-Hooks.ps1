@@ -51,6 +51,32 @@ try {
     Check 'session-start names the tag review folder' ($ctx -like '*Tag reviews go in: 00-Inbox/Tag Reviews*')
     Check 'session-start names the backlog groom folder' ($ctx -like '*Backlog grooms go in: 00-Inbox/Backlog Grooms*')
     Check 'session-start puts proposed tags in Tags/_local by default' ($ctx -like '*Proposed tags go in: Tags/_local/*')
+    Check 'session-start names the personal chores folder' ($ctx.Contains('Personal chores: ' + (Join-Path $vault '20-Areas\Chores') + ' (not created yet).'))
+    Check 'session-start says there is no team vault' ($ctx -like '*Team vault: not set*')
+    Check 'session-start gives the chores options' ($ctx.Contains("Chores options: --vault ""$vault"" --chores-folder ""20-Areas/Chores"" --member "))
+    Check 'no chores folders: no morning offer' ($ctx -notlike '*obsidian-vault:morning*')
+
+    # Chores: a team vault, and the morning routine offered once a day
+    $team = Join-Path $root 'Team Vault'
+    New-Item -ItemType Directory -Path (Join-Path $team 'Chores') -Force | Out-Null
+    $env:CLAUDE_PLUGIN_OPTION_TEAM_VAULT_PATH = $team
+    $env:CLAUDE_PLUGIN_OPTION_CHORE_MEMBER_NAME = 'Dave'
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 'sc1'; hook_event_name = 'SessionStart'; source = 'startup' }
+    $ctx = ($out | ConvertFrom-Json).hookSpecificOutput.additionalContext
+    Check 'session-start names the team chores and to-do list' ($ctx.Contains("Team vault: $team. Team chores: " + (Join-Path $team 'Chores') + ' (exists). Team to-do list: Team To Do.md.'))
+    Check 'chores options name the team vault and member' ($ctx.Contains("--member ""Dave"" --stale-margin 30 --team-vault ""$team"" --team-chores-folder ""Chores"" --team-todo-note ""Team To Do.md"""))
+    Check 'first session today offers the morning routine' ($ctx -like '*first session today*/obsidian-vault:morning*')
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 'sc2'; hook_event_name = 'SessionStart'; source = 'startup' }
+    Check 'second session today does not offer it again' ((($out | ConvertFrom-Json).hookSpecificOutput.additionalContext) -notlike '*obsidian-vault:morning*')
+    $tc = New-Transcript 'sc3'
+    Add-ToolUse $tc 'Write' @{ file_path = (Join-Path $team 'Chores\Runs\Check\2026-12-05-dave.md'); content = 'x' }
+    Add-ToolUse $tc 'Edit' @{ file_path = (Join-Path $team 'Chores\Runs\Check\2026-12-05-dave.md'); old_string = 'x'; new_string = 'y' }
+    Add-ToolUse $tc 'Edit' @{ file_path = (Join-Path $team 'Team To Do.md'); old_string = 'x'; new_string = 'y' }
+    Check 'writes in the team vault do not nudge' ((Invoke-Hook 'stop-nudge.ps1' @{ session_id = 'sc3'; transcript_path = $tc; stop_hook_active = $false }) -eq '')
+    $env:CLAUDE_PLUGIN_OPTION_TEAM_VAULT_PATH = Join-Path $root 'Unplugged Drive'
+    $out = Invoke-Hook 'session-start.ps1' @{ session_id = 'sc4'; hook_event_name = 'SessionStart'; source = 'startup' }
+    Check 'missing team vault is reported, not used' ((($out | ConvertFrom-Json).hookSpecificOutput.additionalContext) -like '*Unplugged Drive is set but there is no folder there*')
+    Remove-Item Env:\CLAUDE_PLUGIN_OPTION_TEAM_VAULT_PATH, Env:\CLAUDE_PLUGIN_OPTION_CHORE_MEMBER_NAME
 
     # Folder settings may be a full path inside the vault (not joined onto it a second time)
     $env:CLAUDE_PLUGIN_OPTION_DAILY_NOTES_FOLDER = $daily.Replace('\', '/')

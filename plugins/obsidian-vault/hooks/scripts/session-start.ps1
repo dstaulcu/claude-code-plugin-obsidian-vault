@@ -88,6 +88,24 @@ try {
         'Do not log trivia, secrets, or anything the user asks to keep out of the vault.'
     )
 
+    # Chores: where they are, and once a day (the first new session) an offer of the morning routine.
+    try {
+        $chores = Get-ChoreContextLines -Vault $vault
+        $lines += $chores.Lines
+        $lines += 'For chores (recurring to-dos claimed and run from the chores folders), load the obsidian-vault:chores skill.'
+        $source = if ($hook) { [string]$hook.source } else { '' }
+        if ($chores.AnyChores -and ($source -eq '' -or $source -eq 'startup')) {
+            $marker = Join-Path (Split-Path (Get-StateFolder) -Parent) 'morning-offered'
+            $last = ''
+            if (Test-Path -LiteralPath $marker) { $last = ([string](Get-Content -LiteralPath $marker -Raw -ErrorAction SilentlyContinue)).Trim() }
+            $todayKey = $now.ToString('yyyy-MM-dd')
+            if ($last -ne $todayKey) {
+                Set-Content -LiteralPath $marker -Value $todayKey -Encoding ASCII
+                $lines += 'This is the first session today. Once, in one line and without interrupting the user''s task, offer /obsidian-vault:morning to walk today''s chores and the team to-do list.'
+            }
+        }
+    } catch { }
+
     # The Tools page for the git repo this session runs in, if any.
     $cwd = ''
     if ($hook -and $hook.cwd) { $cwd = [string]$hook.cwd } else { $cwd = (Get-Location).Path }

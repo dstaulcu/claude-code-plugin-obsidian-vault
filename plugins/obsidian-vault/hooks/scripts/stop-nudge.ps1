@@ -7,6 +7,7 @@
 #   - only once unlogged work reaches $WorkThreshold points
 #     (edit or write outside the vault = 1, git commit = 3)
 #   - a write to any daily note resets the count
+#   - writes in the vault or the team vault (chore run notes) are not work to log
 #   - at most one nudge per $GapMinutes per session
 # Separately, once per session: if the session's git repo has no Tools page in the
 # vault, or its README changed after the page was updated, and nothing has been
@@ -34,6 +35,8 @@ try {
     $vaultKey = ConvertTo-ComparablePath $vault
     $dailyKey = ConvertTo-ComparablePath (Get-DailyNotesFolder -Vault $vault)
     $toolsKey = ConvertTo-ComparablePath (Get-ToolsFolder -Vault $vault)
+    $teamKey = ''
+    try { $teamKey = ConvertTo-ComparablePath (Get-TeamVaultRoot) } catch { }
 
     # Per-session state: how far into the transcript we have read, unlogged work, last nudge.
     $stateFolder = Get-StateFolder
@@ -58,6 +61,7 @@ try {
             if (-not $p) { return 0 }
             if ($dailyKey -and $p.StartsWith($dailyKey + '\')) { return -1 }
             if ($p.StartsWith($vaultKey + '\')) { return 0 }
+            if ($teamKey -and $p.StartsWith($teamKey + '\')) { return 0 }   # chore run notes in the team vault
             return 1
         }
         if ($Name -eq 'Bash' -or $Name -eq 'PowerShell') {

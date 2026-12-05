@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0
+
+- Added personal and team chores: recurring to-dos kept as plain notes in your vault's chores folder and in a shared team vault's. A chore note says how often it recurs, how long it usually takes, which chores must be done first and which Claude Code plugins it needs, read from front matter or from plain sentences in the note.
+- Chore state never goes in the chore note. Each time someone takes a chore, a run note is written at `<chores>/Runs/<chore>/<date>-<who>.md` that only its claimant writes, as an append-only log (claimed, steps, finished, released, superseded). Finished runs are the record of who did what.
+- Claims re-read the runs first and are checked again after writing and before each log line: when two claims cross, the earliest wins and the later run marks itself superseded. A claim with no update past the chore's duration plus a margin is stale, and the chore is offered again.
+- New `/obsidian-vault:chores` skill finds, claims, runs, logs and finishes any chore, after asking whether you can stay online for its duration; it won't offer a chore whose dependencies aren't finished this cycle or whose plugins you don't have (it gives the install commands).
+- New `/obsidian-vault:morning` routine walks your personal chores, then the team's chores and the team to-do list, and offers what is open, due, unblocked and fits the time you have. The first session of each day offers it once.
+- New `scripts/chores.mjs` (Node.js 18+) does the bookkeeping: `list`, `claim`, `check`, `log`, `finish`, `release`, `take-todo` and `init`.
+- New optional settings: `chores_folder`, `team_vault_path`, `team_chores_folder`, `team_todo_note`, `team_marketplace`, `chore_member_name`, `chore_stale_minutes`. The SessionStart context names the chores folders and gives a "Chores options:" line. The Stop hook no longer counts writes in the team vault as unlogged work.
+
 ## 0.7.2
 
 - The recommended plugin list adds Tag Registry Client (`tag-registry-client` 0.1.2, from [dstaulcu/obsidian-tag-registry-client](https://github.com/dstaulcu/obsidian-tag-registry-client)), which imports a shared tag registry's tags into the vault. Its internal address is a placeholder like the others.
